@@ -1,0 +1,11 @@
+{
+  "name": "meetbooks-v2-mock-server",
+  "version": "4.0.0",
+  "description": "Optional local json-server sync backend for MeetBooks v2",
+  "scripts": {
+    "start": "json-server --host 0.0.0.0 --watch db.json --port 3000"
+  },
+  "dependencies": {
+    "json-server": "^0.17.4"
+  }
+}
