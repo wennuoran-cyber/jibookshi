@@ -1,19 +1,20 @@
 {
   "categories": [
-    "전체 도서",
-    "즐겨찾기",
-    "문학·에세이",
-    "SF·고전",
-    "인문·사회"
+    "ALL",
+    "FAVORITES",
+    "Literature",
+    "Sci-Fi",
+    "Psychology"
   ],
   "books": [
     {
-      "id": "1",
+      "id": "sample_1",
       "title": "The Little Prince",
       "author": "Antoine de Saint-Exupéry",
-      "category": "cat_lit",
+      "category": "Literature",
       "isFavorite": true,
-      "progress": 0.3333333333333333,
+      "isSample": true,
+      "progress": 0.64,
       "coverColor": "#E5B8A8",
       "chapters": [
         {
@@ -34,12 +35,13 @@
       ]
     },
     {
-      "id": "2",
+      "id": "sample_2",
       "title": "The Three-Body Problem",
       "author": "Cixin Liu",
-      "category": "cat_scifi",
+      "category": "Sci-Fi",
       "isFavorite": true,
-      "progress": 0,
+      "isSample": true,
+      "progress": 0.52,
       "coverColor": "#9BB89E",
       "chapters": [
         {
@@ -55,12 +57,13 @@
       ]
     },
     {
-      "id": "3",
+      "id": "sample_3",
       "title": "Thinking, Fast and Slow",
       "author": "Daniel Kahneman",
-      "category": "cat_human",
+      "category": "Psychology",
       "isFavorite": false,
-      "progress": 0,
+      "isSample": true,
+      "progress": 0.41,
       "coverColor": "#B8C5D6",
       "chapters": [
         {
@@ -71,28 +74,13 @@
       ]
     },
     {
-      "id": "4",
-      "title": "The Moon and Sixpence",
-      "author": "W. Somerset Maugham",
-      "category": "cat_lit",
-      "isFavorite": false,
-      "progress": 0,
-      "coverColor": "#D5D9D2",
-      "chapters": [
-        {
-          "index": 1,
-          "title": "Chapter 1 · Looking at the Moon",
-          "content": "I have an idea that some men are born out of their due place. Accident has cast them amid certain surroundings, but they have always a nostalgia for a home they know not."
-        }
-      ]
-    },
-    {
-      "id": "5",
+      "id": "sample_4",
       "title": "Walden",
       "author": "Henry David Thoreau",
-      "category": "cat_lit",
+      "category": "Literature",
       "isFavorite": false,
-      "progress": 0,
+      "isSample": true,
+      "progress": 0.28,
       "coverColor": "#DFC5B8",
       "chapters": [
         {
@@ -101,28 +89,12 @@
           "content": "I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach."
         }
       ]
-    },
-    {
-      "id": "6",
-      "title": "Sapiens",
-      "author": "Yuval Noah Harari",
-      "category": "cat_human",
-      "isFavorite": false,
-      "progress": 0,
-      "coverColor": "#C4C9C7",
-      "chapters": [
-        {
-          "index": 1,
-          "title": "Chapter 1 · An Animal of No Significance",
-          "content": "About 13.5 billion years ago, matter, energy, time and space came into being in what is known as the Big Bang."
-        }
-      ]
     }
   ],
   "bookmarks": [
     {
       "id": "bm1",
-      "bookId": "1",
+      "bookId": "sample_1",
       "chapterIndex": 3,
       "chapterTitle": "Chapter 3 · The Secret of the Fox",
       "snippet": "It is only with the heart that one can see rightly..."
@@ -131,724 +103,151 @@
   "highlights": [
     {
       "id": "h1",
-      "bookId": "1",
+      "bookId": "sample_1",
       "chapterIndex": 3,
       "text": "invisible to the eye",
       "style": "fill",
       "color": "#FFF2C2",
       "progressText": "Chapter 3 · 64%"
-    },
-    {
-      "id": "h2",
-      "bookId": "1",
-      "chapterIndex": 3,
-      "text": "morning mist drifted softly",
-      "style": "wavy",
-      "color": "#8FB996",
-      "progressText": "Chapter 3 · 61%"
     }
   ],
   "notes": [
     {
       "id": "n1",
-      "bookId": "1",
+      "bookId": "sample_1",
       "chapterIndex": 3,
       "quote": "It is only with the heart that one can see rightly; what is essential is invisible to the eye.",
-      "content": "가장 중요한 본질은 눈이 아니라 마음으로 보아야 비로소 선명해진다.",
+      "content": "True value is perceived through care and time, not mere appearance.",
       "progressText": "Chapter 3 · 64%"
     }
   ],
   "words": [
     {
       "id": "w1",
-      "bookId": "1",
-      "bookTitle": "The Little Prince",
-      "chapterIndex": 3,
-      "word": "essential",
-      "meaning": "본질적인, 필수적인 · absolutely necessary; extremely important",
-      "context": "what is essential is invisible to the eye."
-    },
-    {
-      "id": "w2",
-      "bookId": "1",
-      "bookTitle": "The Little Prince",
-      "chapterIndex": 3,
-      "word": "solitude",
-      "meaning": "고독, 고요함 · the state or situation of being alone peacefully",
-      "context": "carrying the faint scent of dew and quiet solitude."
-    },
-    {
-      "id": "w3",
-      "bookId": "2",
-      "bookTitle": "The Three-Body Problem",
-      "chapterIndex": 1,
-      "word": "cosmos",
-      "meaning": "우주, 질서 있는 세계 · the universe seen as a well-ordered whole",
-      "context": "Across the vast cosmos, countless civilizations shimmer."
-    },
-    {
-      "id": "w17967867116100001",
-      "bookId": "1",
-      "bookTitle": "The Little Prince",
-      "chapterIndex": 1,
-      "word": "magnificent",
-      "phonetic": "/mæɡˈnɪfɪsnt/",
-      "pos": "adj.",
-      "defs": {
-        "en": "very beautiful and impressive; grand",
-        "ko": "장엄한, 훌륭한",
-        "zh": "壮丽的，宏伟的；极好的",
-        "ja": "壮大な、見事な"
-      },
-      "nuances": {
-        "en": "The narrator remembers the picture with childlike awe: magnificent captures how a six-year-old felt overwhelmed by the wonder of the primeval forest.",
-        "ko": "여섯 살 아이가 원시림 그림을 보고 느낀 경외감과 놀라움을 담은 단어로, 어른이 된 화자가 순수했던 시절을 회상하는 감정을 보여 줍니다.",
-        "zh": "它传达了六岁孩子面对原始森林画作时的惊叹与敬畏，也暗含成年叙述者对纯真童年的怀念。",
-        "ja": "6歳の子どもが原始林の絵に感じた畏敬と驚きを表し、大人になった語り手が純粋だった頃を懐かしむ気持ちがにじみます。"
-      },
-      "context": "Once when I was six years old I saw a magnificent picture in a book, called True Stories from Nature, about the primeval forest.",
-      "meaning": ""
-    },
-    {
-      "id": "w17967867116100002",
-      "bookId": "1",
-      "bookTitle": "The Little Prince",
-      "chapterIndex": 1,
-      "word": "primeval",
-      "phonetic": "/praɪˈmiːvl/",
-      "pos": "adj.",
-      "defs": {
-        "en": "belonging to the earliest age of the world; ancient and untouched",
-        "ko": "원시의, 태곳적의",
-        "zh": "原始的，远古的",
-        "ja": "原始の、太古の"
-      },
-      "nuances": {
-        "en": "In \"Once when I was six years old I saw a magnificent picture in a book, called True Stories from Nature, about the primeval forest.\", “primeval” (belonging to the earliest age of the world; ancient and untouched) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"Once when I was six years old I saw a magnificent picture in a book, called True Stories from Nature, about the primeval forest.\" 문장에서 “primeval”(원시의, 태곳적의)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“Once when I was six years old I saw a magnificent picture in a book, called True Stories from Nature, about the primeval forest.”这句话中，“primeval”（原始的，远古的）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「Once when I was six years old I saw a magnificent picture in a book, called True Stories from Nature, about the primeval forest.」の中で “primeval”（原始の、太古の）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "Once when I was six years old I saw a magnificent picture in a book, called True Stories from Nature, about the primeval forest.",
-      "meaning": ""
-    },
-    {
-      "id": "w17967867116100003",
-      "bookId": "1",
-      "bookTitle": "The Little Prince",
-      "chapterIndex": 1,
-      "word": "tiresome",
-      "phonetic": "/ˈtaɪərsəm/",
-      "pos": "adj.",
-      "defs": {
-        "en": "causing annoyance or boredom because of being repetitive",
-        "ko": "성가신, 지겨운",
-        "zh": "令人厌烦的，累人的",
-        "ja": "うんざりする、面倒な"
-      },
-      "nuances": {
-        "en": "In \"Grown-ups never understand anything by themselves, and it is tiresome for children to be always and forever explaining things to them.\", “tiresome” (causing annoyance or boredom because of being repetitive) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"Grown-ups never understand anything by themselves, and it is tiresome for children to be always and forever explaining things to them.\" 문장에서 “tiresome”(성가신, 지겨운)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“Grown-ups never understand anything by themselves, and it is tiresome for children to be always and forever explaining things to them.”这句话中，“tiresome”（令人厌烦的，累人的）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「Grown-ups never understand anything by themselves, and it is tiresome for children to be always and forever explaining things to them.」の中で “tiresome”（うんざりする、面倒な）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "Grown-ups never understand anything by themselves, and it is tiresome for children to be always and forever explaining things to them.",
-      "meaning": ""
-    },
-    {
-      "id": "w17967867116100004",
-      "bookId": "1",
-      "bookTitle": "The Little Prince",
-      "chapterIndex": 2,
-      "word": "odd",
-      "phonetic": "/ɒd/",
-      "pos": "adj.",
-      "defs": {
-        "en": "strange or unusual",
-        "ko": "이상한, 묘한",
-        "zh": "奇怪的，古怪的",
-        "ja": "奇妙な、変わった"
-      },
-      "nuances": {
-        "en": "In \"Imagine my surprise, at sunrise, when I was awakened by an odd little voice.\", “odd” (strange or unusual) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"Imagine my surprise, at sunrise, when I was awakened by an odd little voice.\" 문장에서 “odd”(이상한, 묘한)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“Imagine my surprise, at sunrise, when I was awakened by an odd little voice.”这句话中，“odd”（奇怪的，古怪的）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「Imagine my surprise, at sunrise, when I was awakened by an odd little voice.」の中で “odd”（奇妙な、変わった）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "Imagine my surprise, at sunrise, when I was awakened by an odd little voice.",
-      "meaning": ""
-    },
-    {
-      "id": "w17967867116100005",
-      "bookId": "1",
-      "bookTitle": "The Little Prince",
-      "chapterIndex": 3,
-      "word": "faint",
-      "phonetic": "/feɪnt/",
-      "pos": "adj.",
-      "defs": {
-        "en": "barely perceptible; weak",
-        "ko": "희미한, 어렴풋한",
-        "zh": "微弱的，隐约的",
-        "ja": "かすかな、ほのかな"
-      },
-      "nuances": {
-        "en": "In \"The morning mist drifted softly across the golden wheat fields, carrying the faint scent of dew and quiet solitude.\", “faint” (barely perceptible; weak) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"The morning mist drifted softly across the golden wheat fields, carrying the faint scent of dew and quiet solitude.\" 문장에서 “faint”(희미한, 어렴풋한)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“The morning mist drifted softly across the golden wheat fields, carrying the faint scent of dew and quiet solitude.”这句话中，“faint”（微弱的，隐约的）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「The morning mist drifted softly across the golden wheat fields, carrying the faint scent of dew and quiet solitude.」の中で “faint”（かすかな、ほのかな）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "The morning mist drifted softly across the golden wheat fields, carrying the faint scent of dew and quiet solitude.",
-      "meaning": ""
-    },
-    {
-      "id": "w17967867116110006",
-      "bookId": "1",
-      "bookTitle": "The Little Prince",
-      "chapterIndex": 3,
-      "word": "solitude",
-      "phonetic": "/ˈsɒlɪtjuːd/",
-      "pos": "n.",
-      "defs": {
-        "en": "the state of being alone, especially in a peaceful way",
-        "ko": "고독; 홀로 있음의 고요함",
-        "zh": "孤独；独处时的宁静",
-        "ja": "孤独；ひとりでいる静けさ"
-      },
-      "nuances": {
-        "en": "Unlike \"loneliness\", solitude here is gentle and chosen: the quiet beauty of a morning landscape with no one around, which sets a calm, contemplative mood.",
-        "ko": "loneliness(외로움)와 달리 solitude는 쓸쓸함이 아니라 평화로운 혼자만의 시간입니다. 안개 낀 아침 들판의 고요한 분위기를 만들어 줍니다.",
-        "zh": "与带有悲伤色彩的 loneliness 不同，solitude 在这里是平和、惬意的“独处”，渲染出清晨田野里宁静而沉思的氛围。",
-        "ja": "loneliness（寂しさ）と違い、ここでの solitude は穏やかで心地よい「ひとりの時間」。朝の野原の静かで思索的な雰囲気を作っています。"
-      },
-      "context": "The morning mist drifted softly across the golden wheat fields, carrying the faint scent of dew and quiet solitude.",
-      "meaning": ""
-    },
-    {
-      "id": "w17967867116110007",
-      "bookId": "1",
+      "bookId": "sample_1",
       "bookTitle": "The Little Prince",
       "chapterIndex": 3,
       "word": "essential",
       "phonetic": "/ɪˈsenʃl/",
       "pos": "adj.",
-      "defs": {
-        "en": "absolutely necessary; extremely important; forming the core of something",
-        "ko": "필수적인; 본질적인, 핵심적인",
-        "zh": "必不可少的；本质的，核心的",
-        "ja": "不可欠な；本質的な、核心の"
-      },
-      "nuances": {
-        "en": "The fox is not just saying \"important\". Essential points to what a thing truly is at its core: the heart sees the essence of love and friendship, while the eye only sees surfaces.",
-        "ko": "여우의 말에서 essential은 단순히 \"중요한\"이 아니라 사물의 본질을 가리킵니다. 눈에 보이는 겉모습이 아닌, 마음으로만 볼 수 있는 사랑과 관계의 핵심이라는 문학적 의미입니다.",
-        "zh": "在狐狸这句话里，essential 不只是“重要”，而是指事物的“本质”——真正珍贵的东西（爱与羁绊）看不见摸不着，只能用心去感受。",
-        "ja": "キツネの言葉での essential は単なる「重要」ではなく「本質」を指します。愛や絆といった大切なものは目には見えず、心でしか捉えられないという文学的な含意です。"
-      },
-      "context": "'And now here is my secret, a very simple secret: It is only with the heart that one can see rightly; what is essential is invisible to the eye.",
-      "meaning": ""
+      "coreMeaning": "본질적인, 필수적인 · absolutely necessary; fundamental",
+      "contextMeaning": "In this passage, it contrasts inner truth with superficial visual appearance."
     },
     {
-      "id": "w17967867116110008",
-      "bookId": "1",
+      "id": "w2",
+      "bookId": "sample_1",
       "bookTitle": "The Little Prince",
       "chapterIndex": 3,
-      "word": "invisible",
-      "phonetic": "/ɪnˈvɪzəbl/",
-      "pos": "adj.",
-      "defs": {
-        "en": "impossible to see; hidden from view",
-        "ko": "보이지 않는",
-        "zh": "看不见的，无形的",
-        "ja": "目に見えない"
-      },
-      "nuances": {
-        "en": "Here invisible is not literal blindness: it means things that cannot be seen but can be felt, the book's central contrast between the eye and the heart.",
-        "ko": "여기서 invisible은 물리적으로 안 보인다는 뜻을 넘어, 눈이 아닌 마음으로만 느낄 수 있다는 이 책의 핵심 대비(눈 vs 마음)를 완성합니다.",
-        "zh": "这里的 invisible 不是物理上的“看不见”，而是“只能用心感受”，完成了全书“眼睛 vs 心灵”的核心对照。",
-        "ja": "ここでの invisible は物理的に見えないという意味を超え、「目ではなく心で感じるもの」を表し、本作の核である目と心の対比を完成させます。"
-      },
-      "context": "'And now here is my secret, a very simple secret: It is only with the heart that one can see rightly; what is essential is invisible to the eye.",
-      "meaning": ""
+      "word": "solitude",
+      "phonetic": "/ˈsɒlɪtjuːd/",
+      "pos": "n.",
+      "coreMeaning": "고독, 고요함 · the state of being alone peacefully",
+      "contextMeaning": "Conveys tranquil, reflective quietness in the morning fields rather than loneliness."
     },
     {
-      "id": "w17967867116110009",
-      "bookId": "2",
+      "id": "w3",
+      "bookId": "sample_2",
       "bookTitle": "The Three-Body Problem",
       "chapterIndex": 1,
       "word": "cosmos",
       "phonetic": "/ˈkɒzmɒs/",
       "pos": "n.",
-      "defs": {
-        "en": "the universe seen as a well-ordered whole",
-        "ko": "우주; 질서 있는 세계",
-        "zh": "宇宙；有序的世界",
-        "ja": "宇宙；秩序ある世界"
-      },
-      "nuances": {
-        "en": "Cosmos (rather than \"space\") stresses an ordered, harmonious universe, so the sentence frames civilizations as stars in a grand, meaningful pattern.",
-        "ko": "space가 아닌 cosmos를 쓴 것은 우주를 질서와 조화를 가진 하나의 거대한 체계로 보는 시선을 담기 위해서입니다. 문명이 별처럼 반짝인다는 시적 이미지를 만듭니다.",
-        "zh": "作者用 cosmos 而不是 space，强调宇宙是“有秩序的整体”，把众多文明比作星辰，带有宏大而诗意的视角。",
-        "ja": "space ではなく cosmos を選ぶことで、宇宙を秩序と調和のある一つの体系として捉え、文明を星々になぞらえる壮大で詩的なイメージを生んでいます。"
-      },
-      "context": "Across the vast cosmos, countless civilizations shimmer like distant stars.",
-      "meaning": ""
+      "coreMeaning": "우주, 질서 있는 세계 · the universe seen as a well-ordered whole",
+      "contextMeaning": "Emphasizes the immense scale and structured mystery of deep space."
     },
     {
-      "id": "w179678671161100010",
-      "bookId": "2",
-      "bookTitle": "The Three-Body Problem",
-      "chapterIndex": 1,
-      "word": "shimmer",
-      "phonetic": "/ˈʃɪmə(r)/",
-      "pos": "v.",
-      "defs": {
-        "en": "to shine with a soft, trembling light",
-        "ko": "희미하게 반짝이다",
-        "zh": "微微闪烁，闪耀",
-        "ja": "ちらちらと輝く"
-      },
-      "nuances": {
-        "en": "In \"Across the vast cosmos, countless civilizations shimmer like distant stars.\", “shimmer” (to shine with a soft, trembling light) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"Across the vast cosmos, countless civilizations shimmer like distant stars.\" 문장에서 “shimmer”(희미하게 반짝이다)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“Across the vast cosmos, countless civilizations shimmer like distant stars.”这句话中，“shimmer”（微微闪烁，闪耀）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「Across the vast cosmos, countless civilizations shimmer like distant stars.」の中で “shimmer”（ちらちらと輝く）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "Across the vast cosmos, countless civilizations shimmer like distant stars.",
-      "meaning": ""
-    },
-    {
-      "id": "w179678671161100011",
-      "bookId": "2",
-      "bookTitle": "The Three-Body Problem",
-      "chapterIndex": 1,
-      "word": "fundamental",
-      "phonetic": "/ˌfʌndəˈmentl/",
-      "pos": "adj.",
-      "defs": {
-        "en": "forming the necessary base of something; basic",
-        "ko": "근본적인, 기본적인",
-        "zh": "根本的，基本的",
-        "ja": "根本的な、基本の"
-      },
-      "nuances": {
-        "en": "In \"When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.\", “fundamental” (forming the necessary base of something; basic) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.\" 문장에서 “fundamental”(근본적인, 기본적인)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.”这句话中，“fundamental”（根本的，基本的）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.」の中で “fundamental”（根本的な、基本の）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.",
-      "meaning": ""
-    },
-    {
-      "id": "w179678671161100012",
-      "bookId": "2",
-      "bookTitle": "The Three-Body Problem",
-      "chapterIndex": 1,
-      "word": "profound",
-      "phonetic": "/prəˈfaʊnd/",
-      "pos": "adj.",
-      "defs": {
-        "en": "very deep, intense or far-reaching",
-        "ko": "깊은, 심오한",
-        "zh": "深刻的，深邃的",
-        "ja": "深い、深遠な"
-      },
-      "nuances": {
-        "en": "In \"When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.\", “profound” (very deep, intense or far-reaching) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.\" 문장에서 “profound”(깊은, 심오한)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.”这句话中，“profound”（深刻的，深邃的）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.」の中で “profound”（深い、深遠な）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.",
-      "meaning": ""
-    },
-    {
-      "id": "w179678671161100013",
-      "bookId": "2",
+      "id": "w4",
+      "bookId": "sample_2",
       "bookTitle": "The Three-Body Problem",
       "chapterIndex": 2,
       "word": "enigmatic",
       "phonetic": "/ˌenɪɡˈmætɪk/",
       "pos": "adj.",
-      "defs": {
-        "en": "mysterious and difficult to understand",
-        "ko": "수수께끼 같은, 불가사의한",
-        "zh": "神秘莫测的，难以捉摸的",
-        "ja": "謎めいた、不可解な"
-      },
-      "nuances": {
-        "en": "Enigmatic suggests a meaningful message hidden in the noise: the background radiation feels like a puzzle humanity cannot yet decode.",
-        "ko": "단순히 \"이상하다\"가 아니라 의미가 숨겨져 있지만 아직 풀 수 없는 수수께끼라는 뉘앙스입니다. 우주 배경 복사가 인류에게 던지는 미지의 신호를 암시합니다.",
-        "zh": "enigmatic 暗示背景辐射里藏着某种尚未破译的“信息”，不是单纯的奇怪，而是带着谜题意味的神秘。",
-        "ja": "単に「変」なのではなく、意味が隠されているのにまだ解読できない謎というニュアンス。宇宙背景放射が人類に投げかける未知の信号を暗示します。"
-      },
-      "context": "In the stillness of the observatory, the cosmic microwave background radiation carried an enigmatic rhythm beyond human comprehension.",
-      "meaning": ""
+      "coreMeaning": "수수께끼 같은, 불가해한 · difficult to interpret or understand",
+      "contextMeaning": "Describes the mysterious cosmic signal defying known physical models."
     },
     {
-      "id": "w179678671161100014",
-      "bookId": "3",
+      "id": "w5",
+      "bookId": "sample_3",
       "bookTitle": "Thinking, Fast and Slow",
       "chapterIndex": 1,
       "word": "voluntary",
       "phonetic": "/ˈvɒləntri/",
       "pos": "adj.",
-      "defs": {
-        "en": "done by free choice, not forced",
-        "ko": "자발적인",
-        "zh": "自愿的，自主的",
-        "ja": "自発的な"
-      },
-      "nuances": {
-        "en": "In \"System 1 operates automatically and quickly, with little or no effort and no sense of voluntary control.\", “voluntary” (done by free choice, not forced) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"System 1 operates automatically and quickly, with little or no effort and no sense of voluntary control.\" 문장에서 “voluntary”(자발적인)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“System 1 operates automatically and quickly, with little or no effort and no sense of voluntary control.”这句话中，“voluntary”（自愿的，自主的）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「System 1 operates automatically and quickly, with little or no effort and no sense of voluntary control.」の中で “voluntary”（自発的な）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "System 1 operates automatically and quickly, with little or no effort and no sense of voluntary control.",
-      "meaning": ""
+      "coreMeaning": "자발적인, 의식적인 · done or acting of one's own free will",
+      "contextMeaning": "Distinguishes automatic intuition from conscious mental effort."
     },
     {
-      "id": "w179678671161100015",
-      "bookId": "3",
-      "bookTitle": "Thinking, Fast and Slow",
+      "id": "w6",
+      "bookId": "sample_4",
+      "bookTitle": "Walden",
       "chapterIndex": 1,
-      "word": "allocate",
-      "phonetic": "/ˈæləkeɪt/",
-      "pos": "v.",
-      "defs": {
-        "en": "to distribute resources for a particular purpose",
-        "ko": "할당하다, 배분하다",
-        "zh": "分配，分派",
-        "ja": "割り当てる"
-      },
-      "nuances": {
-        "en": "In \"System 2 allocates attention to the effortful mental activities that demand it.\", “allocate” (to distribute resources for a particular purpose) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"System 2 allocates attention to the effortful mental activities that demand it.\" 문장에서 “allocate”(할당하다, 배분하다)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“System 2 allocates attention to the effortful mental activities that demand it.”这句话中，“allocate”（分配，分派）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「System 2 allocates attention to the effortful mental activities that demand it.」の中で “allocate”（割り当てる）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "System 2 allocates attention to the effortful mental activities that demand it.",
-      "meaning": ""
-    },
-    {
-      "id": "w179678671161100016",
-      "bookId": "3",
-      "bookTitle": "Thinking, Fast and Slow",
-      "chapterIndex": 1,
-      "word": "effortful",
-      "phonetic": "/ˈefətfl/",
-      "pos": "adj.",
-      "defs": {
-        "en": "requiring a lot of mental or physical effort",
-        "ko": "노력이 필요한",
-        "zh": "费力的，需要努力的",
-        "ja": "努力を要する"
-      },
-      "nuances": {
-        "en": "In \"System 2 allocates attention to the effortful mental activities that demand it.\", “effortful” (requiring a lot of mental or physical effort) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"System 2 allocates attention to the effortful mental activities that demand it.\" 문장에서 “effortful”(노력이 필요한)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“System 2 allocates attention to the effortful mental activities that demand it.”这句话中，“effortful”（费力的，需要努力的）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「System 2 allocates attention to the effortful mental activities that demand it.」の中で “effortful”（努力を要する）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "System 2 allocates attention to the effortful mental activities that demand it.",
-      "meaning": ""
-    },
-    {
-      "id": "w179678671161200017",
-      "bookId": "3",
-      "bookTitle": "Thinking, Fast and Slow",
-      "chapterIndex": 1,
-      "word": "demand",
-      "phonetic": "/dɪˈmɑːnd/",
-      "pos": "v.",
-      "defs": {
-        "en": "to require; to need urgently",
-        "ko": "요구하다, 필요로 하다",
-        "zh": "需要，要求",
-        "ja": "要求する、必要とする"
-      },
-      "nuances": {
-        "en": "In \"System 2 allocates attention to the effortful mental activities that demand it.\", “demand” (to require; to need urgently) sharpens the mood of the scene and carries the sentence's key meaning.",
-        "ko": "\"System 2 allocates attention to the effortful mental activities that demand it.\" 문장에서 “demand”(요구하다, 필요로 하다)는 장면의 분위기를 또렷하게 하고 문장의 핵심 의미를 전달합니다.",
-        "zh": "在“System 2 allocates attention to the effortful mental activities that demand it.”这句话中，“demand”（需要，要求）让场景的氛围更鲜明，并承载了整句的核心含义。",
-        "ja": "「System 2 allocates attention to the effortful mental activities that demand it.」の中で “demand”（要求する、必要とする）は、場面の雰囲気を際立たせ、文の核心的な意味を担っています。"
-      },
-      "context": "System 2 allocates attention to the effortful mental activities that demand it.",
-      "meaning": ""
+      "word": "deliberately",
+      "phonetic": "/dɪˈlɪbərətli/",
+      "pos": "adv.",
+      "coreMeaning": "의도적으로, 신중하게 · consciously and intentionally",
+      "contextMeaning": "Expresses Thoreau's purposeful choice to live simply and reflectively."
     }
   ],
   "plans": [
     {
       "id": "p1",
-      "date": "2026-12-08",
-      "timeRange": "07:30 - 08:15",
-      "title": "아침 독서: The Three-Body Problem",
-      "subtitle": "Chapter 1 · 목표 30페이지",
-      "tag": "오늘의 핵심!",
+      "date": "2026-12-09",
+      "timeRange": "08:00 - 08:40",
+      "title": "Morning Reading: The Little Prince",
+      "subtitle": "Chapter 3 · 20 pages",
       "color": "#F3D3C8",
       "completed": true
     },
     {
       "id": "p2",
-      "date": "2026-12-08",
-      "timeRange": "12:30 - 13:00",
-      "title": "점심 가벼운 독서: The Moon and Sixpence",
-      "subtitle": "Chapter 1 · 핵심 구절 밑줄",
-      "tag": "",
+      "date": "2026-12-09",
+      "timeRange": "21:00 - 21:45",
+      "title": "Deep Study: Thinking, Fast and Slow",
+      "subtitle": "Chapter 1 · Vocabulary & Notes",
       "color": "#DCE8DF",
-      "completed": true
-    },
-    {
-      "id": "p3",
-      "date": "2026-12-08",
-      "timeRange": "14:30 - 15:40",
-      "title": "정독 스터디: Thinking, Fast and Slow",
-      "subtitle": "Two Systems 요약 노트 · 60 min",
-      "tag": "",
-      "color": "#D4DFEE",
       "completed": false
-    },
-    {
-      "id": "p4",
-      "date": "2026-12-08",
-      "timeRange": "21:30 - 22:30",
-      "title": "취침 전 몰입 독서: The Little Prince",
-      "subtitle": "Chapter 3 · 여우의 비밀 정독",
-      "tag": "취침 전 루틴",
-      "color": "#F5D9DE",
-      "completed": false
-    },
-    {
-      "id": "p5",
-      "date": "2026-12-07",
-      "timeRange": "20:00 - 21:00",
-      "title": "주말 원서 읽기: Walden",
-      "subtitle": "Chapter 1 · 영단어 수집 10개",
-      "tag": "완료",
-      "color": "#DCE8DF",
-      "completed": true
-    },
-    {
-      "id": "p6",
-      "date": "2026-11-26",
-      "timeRange": "19:30 - 20:40",
-      "title": "11월 집중 독서: Sapiens",
-      "subtitle": "Chapter 1 · 인지 혁명 정리",
-      "tag": "복습",
-      "color": "#F3D3C8",
-      "completed": true
     }
   ],
   "stats": [
     {
-      "date": "2026-10-05",
-      "minutes": 140,
+      "date": "2026-10-12",
+      "minutes": 145,
       "books": [
-        {
-          "title": "The Little Prince",
-          "category": "문학·에세이",
-          "minutes": 65
-        },
-        {
-          "title": "Walden",
-          "category": "문학·에세이",
-          "minutes": 45
-        },
-        {
-          "title": "Sapiens",
-          "category": "인문·사회",
-          "minutes": 30
-        }
+        { "title": "The Little Prince", "category": "Literature", "minutes": 80 },
+        { "title": "Walden", "category": "Literature", "minutes": 65 }
       ]
     },
     {
-      "date": "2026-10-18",
-      "minutes": 260,
+      "date": "2026-11-18",
+      "minutes": 210,
       "books": [
-        {
-          "title": "The Three-Body Problem",
-          "category": "SF·고전",
-          "minutes": 120
-        },
-        {
-          "title": "Thinking, Fast and Slow",
-          "category": "인문·사회",
-          "minutes": 85
-        },
-        {
-          "title": "The Moon and Sixpence",
-          "category": "문학·에세이",
-          "minutes": 55
-        }
-      ]
-    },
-    {
-      "date": "2026-11-06",
-      "minutes": 312,
-      "books": [
-        {
-          "title": "Sapiens",
-          "category": "인문·사회",
-          "minutes": 142
-        },
-        {
-          "title": "The Three-Body Problem",
-          "category": "SF·고전",
-          "minutes": 100
-        },
-        {
-          "title": "The Little Prince",
-          "category": "문학·에세이",
-          "minutes": 70
-        }
-      ]
-    },
-    {
-      "date": "2026-11-17",
-      "minutes": 195,
-      "books": [
-        {
-          "title": "Thinking, Fast and Slow",
-          "category": "인문·사회",
-          "minutes": 95
-        },
-        {
-          "title": "Walden",
-          "category": "문학·에세이",
-          "minutes": 60
-        },
-        {
-          "title": "The Moon and Sixpence",
-          "category": "문학·에세이",
-          "minutes": 40
-        }
-      ]
-    },
-    {
-      "date": "2026-11-26",
-      "minutes": 280,
-      "books": [
-        {
-          "title": "The Little Prince",
-          "category": "문학·에세이",
-          "minutes": 110
-        },
-        {
-          "title": "Sapiens",
-          "category": "인문·사회",
-          "minutes": 95
-        },
-        {
-          "title": "The Three-Body Problem",
-          "category": "SF·고전",
-          "minutes": 75
-        }
-      ]
-    },
-    {
-      "date": "2026-12-03",
-      "minutes": 150,
-      "books": [
-        {
-          "title": "Walden",
-          "category": "문학·에세이",
-          "minutes": 70
-        },
-        {
-          "title": "The Little Prince",
-          "category": "문학·에세이",
-          "minutes": 50
-        },
-        {
-          "title": "Sapiens",
-          "category": "인문·사회",
-          "minutes": 30
-        }
-      ]
-    },
-    {
-      "date": "2026-12-05",
-      "minutes": 270,
-      "books": [
-        {
-          "title": "The Three-Body Problem",
-          "category": "SF·고전",
-          "minutes": 130
-        },
-        {
-          "title": "Thinking, Fast and Slow",
-          "category": "인문·사회",
-          "minutes": 80
-        },
-        {
-          "title": "The Moon and Sixpence",
-          "category": "문학·에세이",
-          "minutes": 60
-        }
-      ]
-    },
-    {
-      "date": "2026-12-06",
-      "minutes": 312,
-      "books": [
-        {
-          "title": "The Little Prince",
-          "category": "문학·에세이",
-          "minutes": 122
-        },
-        {
-          "title": "The Three-Body Problem",
-          "category": "SF·고전",
-          "minutes": 110
-        },
-        {
-          "title": "Sapiens",
-          "category": "인문·사회",
-          "minutes": 80
-        }
+        { "title": "The Three-Body Problem", "category": "Sci-Fi", "minutes": 120 },
+        { "title": "Thinking, Fast and Slow", "category": "Psychology", "minutes": 90 }
       ]
     },
     {
       "date": "2026-12-07",
-      "minutes": 117,
+      "minutes": 135,
       "books": [
-        {
-          "title": "The Three-Body Problem",
-          "category": "SF·고전",
-          "minutes": 45
-        },
-        {
-          "title": "The Moon and Sixpence",
-          "category": "문학·에세이",
-          "minutes": 36
-        },
-        {
-          "title": "The Little Prince",
-          "category": "문학·에세이",
-          "minutes": 36
-        }
+        { "title": "The Three-Body Problem", "category": "Sci-Fi", "minutes": 75 },
+        { "title": "Walden", "category": "Literature", "minutes": 60 }
       ]
     },
     {
       "date": "2026-12-08",
       "minutes": 185,
       "books": [
-        {
-          "title": "The Little Prince",
-          "category": "문학·에세이",
-          "minutes": 85
-        },
-        {
-          "title": "Thinking, Fast and Slow",
-          "category": "인문·사회",
-          "minutes": 60
-        },
-        {
-          "title": "The Three-Body Problem",
-          "category": "SF·고전",
-          "minutes": 40
-        }
+        { "title": "The Little Prince", "category": "Literature", "minutes": 95 },
+        { "title": "Thinking, Fast and Slow", "category": "Psychology", "minutes": 50 },
+        { "title": "The Three-Body Problem", "category": "Sci-Fi", "minutes": 40 }
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "minutes": 45,
+      "books": [
+        { "title": "The Little Prince", "category": "Literature", "minutes": 45 }
       ]
     }
   ]

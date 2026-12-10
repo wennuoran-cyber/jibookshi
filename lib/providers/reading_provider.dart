@@ -1,60 +1,32 @@
-import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../api.dart';
-import '../data/dictionary.dart';
-import '../data/seed_data.dart';
-import '../l10n.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/app_strings.dart';
 import '../models.dart';
-import '../services/local_store.dart';
 
-/// 오프라인 우선(Local-first) 상태 관리:
-///  - 모든 데이터는 shared_preferences 에 즉시 저장 (휴대폰 단독으로 100% 동작)
-///  - json-server 는 선택 동기화 (연결 실패해도 오류 없이 무시)
 class ReadingProvider extends ChangeNotifier {
-  final LocalStore _store = LocalStore();
-  final ApiService _api = ApiService();
+  static const String _storageKey = 'meetbooks_v2_release_state_v4';
 
-  bool isLoading = false;
-  String? errorMessage;
+  AppLang currentLang = AppLang.ko;
+  AppStrings get s => AppStrings(currentLang);
 
-  // ── 언어 ──
-  AppLocale locale = AppLocale.ko;
-  String t(String key) => L10n.t(locale, key);
-  String get lang => locale.code;
-  String tf(String key, Map<String, Object> args) {
-    var s = t(key);
-    args.forEach((k, v) => s = s.replaceAll('{$k}', '$v'));
-    return s;
-  }
-
-  String catLabel(String c) => c.startsWith('cat_') ? t(c) : c;
-
-  // ── 데이터 ──
-  List<String> categories = ['cat_all', 'cat_fav', 'cat_lit', 'cat_scifi', 'cat_human'];
+  bool isInitialized = false;
+  List<String> categories = ['ALL', 'FAVORITES', 'Literature', 'Sci-Fi', 'Psychology'];
   List<BookItem> books = [];
   List<WordItem> words = [];
+  List<PageBookmarkItem> allBookmarks = [];
+  List<HighlightItem> allHighlights = [];
+  List<NoteItem> allNotes = [];
   List<ReadingPlanItem> plans = [];
   List<DailyStatItem> stats = [];
-  final List<PageBookmarkItem> _bookmarks = [];
-  final List<HighlightItem> _highlights = [];
-  final List<NoteItem> _notes = [];
-  Map<String, Map<String, dynamic>> positions = {}; // bookId → {c: chapterIdx, r: ratio}
-  final Map<String, Set<String>> _deleted = {}; // 동기화용 삭제 기록
 
-  String _activeBookId = '';
-  List<PageBookmarkItem> get currentBookmarks =>
-      _bookmarks.where((e) => e.bookId == _activeBookId).toList();
-  List<HighlightItem> get currentHighlights =>
-      _highlights.where((e) => e.bookId == _activeBookId).toList();
-  List<NoteItem> get currentNotes => _notes.where((e) => e.bookId == _activeBookId).toList();
+  String selectedCategory = 'ALL';
+  int dailyGoalMinutes = 60;
 
-  String selectedCategory = 'cat_all';
-  String bookSearch = '';
-
-  // ── 읽기 설정 ──
-  double brightness = 0.85;
+  // 읽기 설정 상태 (기본: 배터리/진행률/독서시간 모두 하단 좌측 자동 기록 표시)
+  double brightness = 0.88;
   bool followSystemBrightness = true;
   String fontFamily = 'Noto Serif';
   double fontSize = 18.0;
@@ -63,15 +35,6 @@ class ReadingProvider extends ChangeNotifier {
   bool showBattery = true;
   bool showProgress = true;
   bool showDuration = true;
-  int dailyGoalMinutes = 60;
-
-  // ── 동기화 ──
-  bool syncEnabled = kDebugMode; // 휴대폰 릴리스 빌드에서는 기본 꺼짐
-  bool syncing = false;
-  String syncStatus = ''; // '', 'ok', 'offline'
-  DateTime? lastSync;
-
-  Timer? _persistTimer;
 
   Color get readerBgColor {
     switch (themeIndex) {
@@ -89,372 +52,529 @@ class ReadingProvider extends ChangeNotifier {
   Color get readerTextColor =>
       themeIndex == 3 ? const Color(0xFFD8D6D0) : const Color(0xFF3E352E);
 
-  String get readerFontName {
-    switch (fontFamily) {
-      case 'Apple Sans':
-        return 'sans-serif';
-      case 'Classic':
-        return 'Georgia';
-      default:
-        return 'serif';
-    }
-  }
-
   List<BookItem> get filteredBooks {
-    Iterable<BookItem> list = books;
-    if (selectedCategory == 'cat_fav') {
-      list = list.where((b) => b.isFavorite);
-    } else if (selectedCategory != 'cat_all') {
-      list = list.where((b) => b.category == selectedCategory);
+    if (selectedCategory == 'ALL') return books;
+    if (selectedCategory == 'FAVORITES') {
+      return books.where((b) => b.isFavorite).toList();
     }
-    final q = bookSearch.trim().toLowerCase();
-    if (q.isNotEmpty) {
-      list = list.where(
-          (b) => b.title.toLowerCase().contains(q) || b.author.toLowerCase().contains(q));
-    }
-    return list.toList();
+    return books.where((b) => b.category == selectedCategory).toList();
   }
 
-  // ════════════ 초기화 ════════════
-  Future<void> initLoad() async {
-    const demoState = String.fromEnvironment('DEMO_STATE');
-    isLoading = true;
-    errorMessage = null;
-    notifyListeners();
-    try {
-      if (demoState == 'loading') {
-        await Future.delayed(const Duration(seconds: 30));
-      }
-      if (demoState == 'error') throw Exception('Local storage error (demo)');
-      await _store.init();
-      _applySettings(_store.readSettings());
-      final data = _store.readData();
-      if (data == null) {
-        _seed();
-        await _persistNow();
+  List<PageBookmarkItem> bookmarksForBook(String bookId) =>
+      allBookmarks.where((b) => b.bookId == bookId).toList();
+
+  List<HighlightItem> highlightsForBook(String bookId) =>
+      allHighlights.where((h) => h.bookId == bookId).toList();
+
+  List<NoteItem> notesForBook(String bookId) =>
+      allNotes.where((n) => n.bookId == bookId).toList();
+
+  String todayDateKey() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  int get todayMinutes {
+    final key = todayDateKey();
+    final found = stats.where((st) => st.date == key).toList();
+    return found.isEmpty ? 0 : found.first.minutes;
+  }
+
+  int get totalMinutes => stats.fold(0, (sum, item) => sum + item.minutes);
+
+  int get streakDays {
+    if (stats.isEmpty) return 1;
+    final activeDates = stats.where((e) => e.minutes > 0).map((e) => e.date).toSet();
+    int streak = 0;
+    DateTime cursor = DateTime.now();
+    for (int i = 0; i < 60; i++) {
+      final k =
+          '${cursor.year}-${cursor.month.toString().padLeft(2, '0')}-${cursor.day.toString().padLeft(2, '0')}';
+      if (activeDates.contains(k)) {
+        streak++;
+        cursor = cursor.subtract(const Duration(days: 1));
+      } else if (i == 0) {
+        cursor = cursor.subtract(const Duration(days: 1));
       } else {
-        _loadFrom(data);
+        break;
       }
-      if (demoState == 'empty') {
-        books = [];
-        words = [];
-        plans = [];
-      }
-    } catch (e) {
-      errorMessage = e.toString();
-    } finally {
-      isLoading = false;
-      notifyListeners();
     }
-    if (errorMessage == null && syncEnabled) unawaited(syncNow());
+    return streak == 0 ? 1 : streak;
   }
 
-  void _seed() {
-    final seed = jsonDecode(kSeedJson) as Map<String, dynamic>;
-    books = (seed['books'] as List)
-        .map((e) => BookItem.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList();
-    plans = (seed['plans'] as List)
-        .map((e) => ReadingPlanItem.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList();
-    stats = (seed['stats'] as List)
-        .map((e) => DailyStatItem.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList();
+  Future<void> initApp() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey);
 
-    // 기본 단어장 (책마다 원문에 실제 등장하는 단어)
-    const picks = <String, List<String>>{
-      '1': ['magnificent', 'primeval', 'tiresome', 'odd', 'faint', 'solitude', 'essential', 'invisible'],
-      '2': ['cosmos', 'shimmer', 'fundamental', 'profound', 'enigmatic'],
-      '3': ['voluntary', 'allocate', 'effortful', 'demand'],
-    };
-    words = [];
-    picks.forEach((bookId, list) {
-      final book = books.firstWhere((b) => b.id == bookId);
-      for (final w in list) {
-        for (final ch in book.chapters) {
-          final idx = ch.content.toLowerCase().indexOf(w);
-          if (idx == -1) continue;
-          final sentence = DictionaryService.sentenceAround(ch.content, idx, idx + w.length);
-          final a = DictionaryService.analyze(w, sentence);
-          words.add(WordItem(
-            id: genId('w'),
-            bookId: book.id,
-            bookTitle: book.title,
-            chapterIndex: ch.index,
-            word: w,
-            phonetic: a.phonetic,
-            pos: a.pos,
-            defs: a.defs,
-            nuances: a.nuances,
-            context: sentence,
-          ));
-          break;
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final Map<String, dynamic> data = jsonDecode(raw);
+        final langIdx = data['langIndex'] ?? 0;
+        currentLang = AppLang.values[(langIdx as int).clamp(0, AppLang.values.length - 1)];
+        categories = List<String>.from(data['categories'] ?? categories);
+        books = (data['books'] as List<dynamic>? ?? [])
+            .map((e) => BookItem.fromJson(e))
+            .toList();
+        words = (data['words'] as List<dynamic>? ?? [])
+            .map((e) => WordItem.fromJson(e))
+            .toList();
+        allBookmarks = (data['bookmarks'] as List<dynamic>? ?? [])
+            .map((e) => PageBookmarkItem.fromJson(e))
+            .toList();
+        allHighlights = (data['highlights'] as List<dynamic>? ?? [])
+            .map((e) => HighlightItem.fromJson(e))
+            .toList();
+        allNotes = (data['notes'] as List<dynamic>? ?? [])
+            .map((e) => NoteItem.fromJson(e))
+            .toList();
+        plans = (data['plans'] as List<dynamic>? ?? [])
+            .map((e) => ReadingPlanItem.fromJson(e))
+            .toList();
+        stats = (data['stats'] as List<dynamic>? ?? [])
+            .map((e) => DailyStatItem.fromJson(e))
+            .toList();
+
+        fontSize = (data['fontSize'] as num?)?.toDouble() ?? 18.0;
+        lineHeight = (data['lineHeight'] as num?)?.toDouble() ?? 1.75;
+        themeIndex = data['themeIndex'] ?? 0;
+        brightness = (data['brightness'] as num?)?.toDouble() ?? 0.88;
+        showBattery = data['showBattery'] ?? true;
+        showProgress = data['showProgress'] ?? true;
+        showDuration = data['showDuration'] ?? true;
+      } catch (_) {
+        _seedDefaultData();
+      }
+    } else {
+      _seedDefaultData();
+      await _trySyncFromLocalServer();
+      await _persistState();
+    }
+
+    isInitialized = true;
+    notifyListeners();
+  }
+
+  Future<void> _trySyncFromLocalServer() async {
+    try {
+      final baseUrl = (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+          ? 'http://10.0.2.2:3000'
+          : 'http://localhost:3000';
+      final res = await http
+          .get(Uri.parse('$baseUrl/books'))
+          .timeout(const Duration(milliseconds: 900));
+      if (res.statusCode == 200) {
+        final List list = jsonDecode(utf8.decode(res.bodyBytes));
+        if (list.isNotEmpty) {
+          books = list.map((e) => BookItem.fromJson(e)).toList();
         }
       }
-    });
-    categories = ['cat_all', 'cat_fav', 'cat_lit', 'cat_scifi', 'cat_human'];
-  }
-
-  void _loadFrom(Map<String, dynamic> d) {
-    List<T> parse<T>(String key, T Function(Map<String, dynamic>) f) =>
-        (d[key] as List? ?? []).map((e) => f(Map<String, dynamic>.from(e as Map))).toList();
-
-    categories = (d['categories'] as List? ?? categories).map((e) => normalizeCategory(e.toString())).toList();
-    books = parse('books', BookItem.fromJson);
-    words = parse('words', WordItem.fromJson);
-    plans = parse('plans', ReadingPlanItem.fromJson);
-    stats = parse('stats', DailyStatItem.fromJson);
-    _bookmarks
-      ..clear()
-      ..addAll(parse('bookmarks', PageBookmarkItem.fromJson));
-    _highlights
-      ..clear()
-      ..addAll(parse('highlights', HighlightItem.fromJson));
-    _notes
-      ..clear()
-      ..addAll(parse('notes', NoteItem.fromJson));
-    positions = {
-      for (final e in (d['positions'] as Map? ?? {}).entries)
-        e.key.toString(): Map<String, dynamic>.from(e.value as Map)
-    };
-    _deleted.clear();
-    (d['deleted'] as Map? ?? {}).forEach((k, v) {
-      _deleted[k.toString()] = (v as List).map((e) => e.toString()).toSet();
-    });
-    for (final b in books) {
-      if (!categories.contains(b.category)) categories.add(b.category);
+    } catch (_) {
+      // 手机端或离线状态自动静默忽略，零报错运行
     }
   }
 
-  void _applySettings(Map<String, dynamic>? s) {
-    if (s == null) return;
-    locale = AppLocale.fromCode(s['locale'] as String? ?? 'ko');
-    brightness = (s['brightness'] as num?)?.toDouble() ?? brightness;
-    followSystemBrightness = s['followSystem'] as bool? ?? followSystemBrightness;
-    fontFamily = s['fontFamily'] as String? ?? fontFamily;
-    fontSize = (s['fontSize'] as num?)?.toDouble() ?? fontSize;
-    lineHeight = (s['lineHeight'] as num?)?.toDouble() ?? lineHeight;
-    themeIndex = s['theme'] as int? ?? themeIndex;
-    showBattery = s['showBattery'] as bool? ?? showBattery;
-    showProgress = s['showProgress'] as bool? ?? showProgress;
-    showDuration = s['showDuration'] as bool? ?? showDuration;
-    dailyGoalMinutes = s['dailyGoal'] as int? ?? dailyGoalMinutes;
-    syncEnabled = s['syncEnabled'] as bool? ?? syncEnabled;
+  void _seedDefaultData() {
+    final today = todayDateKey();
+    final yesterdayDt = DateTime.now().subtract(const Duration(days: 1));
+    final yesterday =
+        '${yesterdayDt.year}-${yesterdayDt.month.toString().padLeft(2, '0')}-${yesterdayDt.day.toString().padLeft(2, '0')}';
+
+    books = [
+      BookItem(
+        id: 'sample_1',
+        title: 'The Little Prince',
+        author: 'Antoine de Saint-Exupéry',
+        category: 'Literature',
+        isFavorite: true,
+        isSample: true,
+        progress: 0.64,
+        lastChapterIndex: 2,
+        coverColor: '#E5B8A8',
+        chapters: [
+          ChapterItem(
+            index: 1,
+            title: 'Chapter 1 · The Boa Constrictor',
+            content:
+                'Once when I was six years old I saw a magnificent picture in a book, called True Stories from Nature, about the primeval forest. It was a picture of a boa constrictor in the act of swallowing an animal.\n\nGrown-ups never understand anything by themselves, and it is tiresome for children to be always and forever explaining things to them.',
+          ),
+          ChapterItem(
+            index: 2,
+            title: 'Chapter 2 · The Sheep in the Box',
+            content:
+                "So I lived my life alone, without anyone that I could really talk to, until I had an accident with my plane in the Desert of Sahara, six years ago. Something was broken in my engine.\n\nImagine my surprise, at sunrise, when I was awakened by an odd little voice. It said: 'If you please—draw me a sheep!'",
+          ),
+          ChapterItem(
+            index: 3,
+            title: 'Chapter 3 · The Secret of the Fox',
+            content:
+                "The morning mist drifted softly across the golden wheat fields, carrying the faint scent of dew and quiet solitude. Every step along the winding path revealed a new horizon bathed in gentle amber light.\n\n'Goodbye,' said the fox. 'And now here is my secret, a very simple secret: It is only with the heart that one can see rightly; what is essential is invisible to the eye.'\n\n'What is essential is invisible to the eye,' the little prince repeated, so that he would be sure to remember. The time you have wasted for your rose makes your rose so important.",
+          ),
+        ],
+      ),
+      BookItem(
+        id: 'sample_2',
+        title: 'The Three-Body Problem',
+        author: 'Cixin Liu',
+        category: 'Sci-Fi',
+        isFavorite: true,
+        isSample: true,
+        progress: 0.52,
+        lastChapterIndex: 0,
+        coverColor: '#9BB89E',
+        chapters: [
+          ChapterItem(
+            index: 1,
+            title: 'Chapter 1 · The Frontiers of Science',
+            content:
+                'Across the vast cosmos, countless civilizations shimmer like distant stars. When the fundamental laws of physics seemed to waver, humanity finally looked up into the profound silence of deep space.',
+          ),
+          ChapterItem(
+            index: 2,
+            title: 'Chapter 2 · Cosmic Background',
+            content:
+                'The entire universe will flicker for you. In the stillness of the observatory, the cosmic microwave background radiation carried an enigmatic rhythm beyond human comprehension.',
+          ),
+        ],
+      ),
+      BookItem(
+        id: 'sample_3',
+        title: 'Thinking, Fast and Slow',
+        author: 'Daniel Kahneman',
+        category: 'Psychology',
+        isFavorite: false,
+        isSample: true,
+        progress: 0.41,
+        lastChapterIndex: 0,
+        coverColor: '#B8C5D6',
+        chapters: [
+          ChapterItem(
+            index: 1,
+            title: 'Chapter 1 · Two Systems',
+            content:
+                'System 1 operates automatically and quickly, with little or no effort and no sense of voluntary control. System 2 allocates attention to the effortful mental activities that demand it.',
+          ),
+        ],
+      ),
+      BookItem(
+        id: 'sample_4',
+        title: 'Walden',
+        author: 'Henry David Thoreau',
+        category: 'Literature',
+        isFavorite: false,
+        isSample: true,
+        progress: 0.28,
+        lastChapterIndex: 0,
+        coverColor: '#DFC5B8',
+        chapters: [
+          ChapterItem(
+            index: 1,
+            title: 'Chapter 1 · Where I Lived',
+            content:
+                'I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach.',
+          ),
+        ],
+      ),
+    ];
+
+    words = [
+      WordItem(
+        id: 'w1',
+        bookId: 'sample_1',
+        bookTitle: 'The Little Prince',
+        chapterIndex: 3,
+        word: 'essential',
+        phonetic: '/ɪˈsenʃl/',
+        pos: 'adj.',
+        coreMeaning: '본질적인, 필수적인 · absolutely necessary; fundamental',
+        contextMeaning: 'Contrasts inner emotional truth with mere physical sight.',
+      ),
+      WordItem(
+        id: 'w2',
+        bookId: 'sample_1',
+        bookTitle: 'The Little Prince',
+        chapterIndex: 3,
+        word: 'solitude',
+        phonetic: '/ˈsɒlɪtjuːd/',
+        pos: 'n.',
+        coreMeaning: '고독, 고요함 · peaceful state of being alone',
+        contextMeaning: 'Evokes quiet morning serenity across the wheat fields.',
+      ),
+      WordItem(
+        id: 'w3',
+        bookId: 'sample_2',
+        bookTitle: 'The Three-Body Problem',
+        chapterIndex: 1,
+        word: 'cosmos',
+        phonetic: '/ˈkɒzmɒs/',
+        pos: 'n.',
+        coreMeaning: '우주, 질서 있는 세계 · the universe seen as an ordered whole',
+        contextMeaning: 'Highlights the vast scale of deep-space civilizations.',
+      ),
+      WordItem(
+        id: 'w4',
+        bookId: 'sample_2',
+        bookTitle: 'The Three-Body Problem',
+        chapterIndex: 2,
+        word: 'enigmatic',
+        phonetic: '/ˌenɪɡˈmætɪk/',
+        pos: 'adj.',
+        coreMeaning: '수수께끼 같은 · mysterious and difficult to interpret',
+        contextMeaning: 'Describes the unexplained cosmic background fluctuations.',
+      ),
+      WordItem(
+        id: 'w5',
+        bookId: 'sample_3',
+        bookTitle: 'Thinking, Fast and Slow',
+        chapterIndex: 1,
+        word: 'voluntary',
+        phonetic: '/ˈvɒləntri/',
+        pos: 'adj.',
+        coreMeaning: '자발적인, 의식적인 · done of one’s own conscious will',
+        contextMeaning: 'Distinguishes automatic System 1 from effortful System 2.',
+      ),
+      WordItem(
+        id: 'w6',
+        bookId: 'sample_4',
+        bookTitle: 'Walden',
+        chapterIndex: 1,
+        word: 'deliberately',
+        phonetic: '/dɪˈlɪbərətli/',
+        pos: 'adv.',
+        coreMeaning: '의도적으로, 신중하게 · consciously and intentionally',
+        contextMeaning: 'Expresses purposeful, mindful living in nature.',
+      ),
+    ];
+
+    allBookmarks = [
+      PageBookmarkItem(
+        id: 'bm1',
+        bookId: 'sample_1',
+        chapterIndex: 3,
+        chapterTitle: 'Chapter 3 · The Secret of the Fox',
+        snippet: 'It is only with the heart that one can see rightly...',
+      ),
+    ];
+
+    allHighlights = [
+      HighlightItem(
+        id: 'h1',
+        bookId: 'sample_1',
+        chapterIndex: 3,
+        text: 'invisible to the eye',
+        style: 'fill',
+        color: '#FFF2C2',
+        progressText: 'Chapter 3 · 64%',
+      ),
+    ];
+
+    allNotes = [
+      NoteItem(
+        id: 'n1',
+        bookId: 'sample_1',
+        chapterIndex: 3,
+        quote: 'what is essential is invisible to the eye.',
+        content: 'What we care for deeply becomes meaningful through time.',
+        progressText: 'Chapter 3 · 64%',
+      ),
+    ];
+
+    plans = [
+      ReadingPlanItem(
+        id: 'p1',
+        date: today,
+        timeRange: '08:00 - 08:40',
+        title: 'Morning Reading: The Little Prince',
+        subtitle: 'Chapter 3 · 20 pages',
+        color: '#F3D3C8',
+        completed: true,
+      ),
+      ReadingPlanItem(
+        id: 'p2',
+        date: today,
+        timeRange: '21:00 - 21:45',
+        title: 'Deep Study: Thinking, Fast and Slow',
+        subtitle: 'Chapter 1 · Vocabulary & Notes',
+        color: '#DCE8DF',
+        completed: false,
+      ),
+      ReadingPlanItem(
+        id: 'p3',
+        date: yesterday,
+        timeRange: '20:00 - 21:00',
+        title: 'Evening Sci-Fi: The Three-Body Problem',
+        subtitle: 'Chapter 1–2 · Completed',
+        color: '#D4DFEE',
+        completed: true,
+      ),
+    ];
+
+    stats = [
+      DailyStatItem(
+        date: '2026-10-12',
+        minutes: 145,
+        books: [
+          BookBreakdownItem(title: 'The Little Prince', category: 'Literature', minutes: 80),
+          BookBreakdownItem(title: 'Walden', category: 'Literature', minutes: 65),
+        ],
+      ),
+      DailyStatItem(
+        date: '2026-11-18',
+        minutes: 210,
+        books: [
+          BookBreakdownItem(title: 'The Three-Body Problem', category: 'Sci-Fi', minutes: 120),
+          BookBreakdownItem(title: 'Thinking, Fast and Slow', category: 'Psychology', minutes: 90),
+        ],
+      ),
+      DailyStatItem(
+        date: yesterday,
+        minutes: 165,
+        books: [
+          BookBreakdownItem(title: 'The Three-Body Problem', category: 'Sci-Fi', minutes: 95),
+          BookBreakdownItem(title: 'Walden', category: 'Literature', minutes: 70),
+        ],
+      ),
+      DailyStatItem(
+        date: today,
+        minutes: 42,
+        books: [
+          BookBreakdownItem(title: 'The Little Prince', category: 'Literature', minutes: 42),
+        ],
+      ),
+    ];
   }
 
-  // ════════════ 저장 ════════════
-  void _persist() {
-    _persistTimer?.cancel();
-    _persistTimer = Timer(const Duration(milliseconds: 400), _persistNow);
+  Future<void> _persistState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final payload = {
+      'langIndex': currentLang.index,
+      'categories': categories,
+      'books': books.map((e) => e.toJson()).toList(),
+      'words': words.map((e) => e.toJson()).toList(),
+      'bookmarks': allBookmarks.map((e) => e.toJson()).toList(),
+      'highlights': allHighlights.map((e) => e.toJson()).toList(),
+      'notes': allNotes.map((e) => e.toJson()).toList(),
+      'plans': plans.map((e) => e.toJson()).toList(),
+      'stats': stats.map((e) => e.toJson()).toList(),
+      'fontSize': fontSize,
+      'lineHeight': lineHeight,
+      'themeIndex': themeIndex,
+      'brightness': brightness,
+      'showBattery': showBattery,
+      'showProgress': showProgress,
+      'showDuration': showDuration,
+    };
+    await prefs.setString(_storageKey, jsonEncode(payload));
   }
 
-  Future<void> _persistNow() async {
-    _persistTimer?.cancel();
-    try {
-      await _store.writeData({
-        'categories': categories,
-        'books': books.map((e) => e.toJson()).toList(),
-        'words': words.map((e) => e.toJson()).toList(),
-        'plans': plans.map((e) => e.toJson()).toList(),
-        'stats': stats.map((e) => e.toJson()).toList(),
-        'bookmarks': _bookmarks.map((e) => e.toJson()).toList(),
-        'highlights': _highlights.map((e) => e.toJson()).toList(),
-        'notes': _notes.map((e) => e.toJson()).toList(),
-        'positions': positions,
-        'deleted': _deleted.map((k, v) => MapEntry(k, v.toList())),
-      });
-    } catch (_) {}
-  }
-
-  Future<void> _saveSettings() async {
-    try {
-      await _store.writeSettings({
-        'locale': locale.code,
-        'brightness': brightness,
-        'followSystem': followSystemBrightness,
-        'fontFamily': fontFamily,
-        'fontSize': fontSize,
-        'lineHeight': lineHeight,
-        'theme': themeIndex,
-        'showBattery': showBattery,
-        'showProgress': showProgress,
-        'showDuration': showDuration,
-        'dailyGoal': dailyGoalMinutes,
-        'syncEnabled': syncEnabled,
-      });
-    } catch (_) {}
-  }
-
-  void _markDeleted(String res, String id) {
-    _deleted.putIfAbsent(res, () => <String>{}).add(id);
-  }
-
-  void _changed() {
-    _persist();
+  Future<void> setLanguage(AppLang lang) async {
+    currentLang = lang;
     notifyListeners();
+    await _persistState();
   }
 
-  /// 앱이 백그라운드로 갈 때 즉시 저장
-  Future<void> flush() => _persistNow();
-
-  // ════════════ 언어 / 설정 ════════════
-  void setLocale(AppLocale l) {
-    locale = l;
-    _saveSettings();
-    notifyListeners();
-  }
-
-  void updateReaderSettings({
-    double? newBrightness,
-    bool? newFollowSystem,
-    String? newFont,
-    double? newFontSize,
-    double? newLineHeight,
-    int? newTheme,
-    bool? newBattery,
-    bool? newProgress,
-    bool? newDuration,
-  }) {
-    if (newBrightness != null) brightness = newBrightness;
-    if (newFollowSystem != null) followSystemBrightness = newFollowSystem;
-    if (newFont != null) fontFamily = newFont;
-    if (newFontSize != null) fontSize = newFontSize;
-    if (newLineHeight != null) lineHeight = newLineHeight;
-    if (newTheme != null) themeIndex = newTheme;
-    if (newBattery != null) showBattery = newBattery;
-    if (newProgress != null) showProgress = newProgress;
-    if (newDuration != null) showDuration = newDuration;
-    _saveSettings();
-    notifyListeners();
-  }
-
-  void setDailyGoal(int minutes) {
-    dailyGoalMinutes = minutes.clamp(5, 600);
-    _saveSettings();
-    notifyListeners();
-  }
-
-  void setSyncEnabled(bool v) {
-    syncEnabled = v;
-    _saveSettings();
-    notifyListeners();
-    if (v) unawaited(syncNow());
-  }
-
-  // ════════════ 책장 / 분류 ════════════
   void setCategory(String cat) {
     selectedCategory = cat;
     notifyListeners();
   }
 
-  void setBookSearch(String q) {
-    bookSearch = q;
-    notifyListeners();
-  }
-
-  bool addCategory(String name) {
+  Future<void> addCategory(String name) async {
     final trimmed = name.trim();
-    if (trimmed.isEmpty || categories.contains(trimmed)) return false;
-    categories.add(trimmed);
-    selectedCategory = trimmed;
-    _changed();
-    return true;
+    if (trimmed.isEmpty) return;
+    if (!categories.contains(trimmed)) {
+      categories.add(trimmed);
+      selectedCategory = trimmed;
+      notifyListeners();
+      await _persistState();
+    }
   }
 
-  bool isBuiltInCategory(String c) => c.startsWith('cat_');
-
-  bool categoryHasBooks(String c) => books.any((b) => b.category == c);
-
-  /// 비어 있는 사용자 분류만 삭제 가능
-  bool deleteCategory(String c) {
-    if (isBuiltInCategory(c) || categoryHasBooks(c)) return false;
-    categories.remove(c);
-    if (selectedCategory == c) selectedCategory = 'cat_all';
-    _changed();
-    return true;
+  Future<void> toggleBookFavorite(BookItem book) async {
+    final idx = books.indexWhere((b) => b.id == book.id);
+    if (idx != -1) {
+      books[idx] = books[idx].copyWith(isFavorite: !book.isFavorite);
+      notifyListeners();
+      await _persistState();
+    }
   }
 
-  void _replaceBook(BookItem b) {
-    final i = books.indexWhere((x) => x.id == b.id);
-    if (i != -1) books[i] = b;
-  }
-
-  void toggleBookFavorite(BookItem book) {
-    _replaceBook(book.copyWith(isFavorite: !book.isFavorite));
-    _changed();
-  }
-
-  void moveBookToCategory(BookItem book, String cat) {
-    _replaceBook(book.copyWith(category: cat));
-    _changed();
-  }
-
-  void addNewBook(String title, String author, String category, String firstChapterContent) {
-    if (!categories.contains(category)) categories.add(category);
-    final book = BookItem(
-      id: genId('b'),
-      title: title,
-      author: author,
-      category: category,
-      progress: 0.0,
-      coverColor: const ['#F3D3C8', '#DCE8DF', '#D4DFEE', '#F5D9DE', '#E8DDB5'][books.length % 5],
-      chapters: [
-        ChapterItem(
-          index: 1,
-          title: 'Chapter 1 · Opening',
-          content: firstChapterContent.isEmpty
-              ? 'Select any English phrase on this page to highlight, look up AI contextual definitions, or jot down a reading note.'
-              : firstChapterContent,
-        ),
-      ],
-    );
+  Future<void> addImportedBook(BookItem book) async {
+    if (!categories.contains(book.category)) {
+      categories.add(book.category);
+    }
     books.insert(0, book);
-    _changed();
-  }
-
-  /// 책 삭제: 관련 하이라이트·노트·책갈피·단어도 함께 정리
-  void deleteBook(BookItem book) {
-    books.removeWhere((b) => b.id == book.id);
-    _markDeleted('books', book.id);
-    for (final h in _highlights.where((e) => e.bookId == book.id)) {
-      _markDeleted('highlights', h.id);
-    }
-    for (final n in _notes.where((e) => e.bookId == book.id)) {
-      _markDeleted('notes', n.id);
-    }
-    for (final b in _bookmarks.where((e) => e.bookId == book.id)) {
-      _markDeleted('bookmarks', b.id);
-    }
-    for (final w in words.where((e) => e.bookId == book.id)) {
-      _markDeleted('words', w.id);
-    }
-    _highlights.removeWhere((e) => e.bookId == book.id);
-    _notes.removeWhere((e) => e.bookId == book.id);
-    _bookmarks.removeWhere((e) => e.bookId == book.id);
-    words.removeWhere((e) => e.bookId == book.id);
-    positions.remove(book.id);
-    _changed();
-  }
-
-  // ════════════ 읽기 위치 / 진행률 ════════════
-  Map<String, dynamic>? positionOf(String bookId) => positions[bookId];
-
-  /// 스크롤 위치(0~1)와 챕터 인덱스로 전체 진행률 계산 후 저장
-  void saveReadingPosition(BookItem book, int chapterListIdx, double ratio) {
-    final n = book.chapters.length.clamp(1, 9999);
-    final overall = ((chapterListIdx + ratio.clamp(0.0, 1.0)) / n).clamp(0.0, 1.0);
-    positions[book.id] = {'c': chapterListIdx, 'r': ratio.clamp(0.0, 1.0)};
-    final old = books.firstWhere((b) => b.id == book.id, orElse: () => book);
-    final pctChanged = (old.progress * 100).round() != (overall * 100).round();
-    _replaceBook(old.copyWith(progress: overall));
-    _persist();
-    if (pctChanged) notifyListeners();
-  }
-
-  // ════════════ 주석: 책갈피 · 하이라이트 · 노트 ════════════
-  Future<void> loadBookAnnotations(String bookId) async {
-    _activeBookId = bookId;
     notifyListeners();
+    await _persistState();
+  }
+
+  Future<void> deleteBook(String bookId) async {
+    books.removeWhere((b) => b.id == bookId);
+    notifyListeners();
+    await _persistState();
+  }
+
+  /// 阅读进度与真实阅读时长自动回写（退出或翻章时触发）
+  Future<void> recordReadingSession({
+    required String bookId,
+    required double newProgress,
+    required int lastChapterIndex,
+    required int addedSeconds,
+  }) async {
+    final bIdx = books.indexWhere((b) => b.id == bookId);
+    if (bIdx != -1) {
+      final targetBook = books[bIdx];
+      books[bIdx] = targetBook.copyWith(
+        progress: newProgress.clamp(0.0, 1.0),
+        lastChapterIndex: lastChapterIndex,
+      );
+
+      final addedMins = (addedSeconds / 60).ceil();
+      if (addedMins > 0) {
+        final today = todayDateKey();
+        final sIdx = stats.indexWhere((st) => st.date == today);
+        if (sIdx != -1) {
+          final existing = stats[sIdx];
+          final updatedBooks = List<BookBreakdownItem>.from(existing.books);
+          final bkIdx = updatedBooks.indexWhere((bk) => bk.title == targetBook.title);
+          if (bkIdx != -1) {
+            updatedBooks[bkIdx] = BookBreakdownItem(
+              title: targetBook.title,
+              category: targetBook.category,
+              minutes: updatedBooks[bkIdx].minutes + addedMins,
+            );
+          } else {
+            updatedBooks.insert(
+              0,
+              BookBreakdownItem(
+                title: targetBook.title,
+                category: targetBook.category,
+                minutes: addedMins,
+              ),
+            );
+          }
+          stats[sIdx] = DailyStatItem(
+            date: today,
+            minutes: existing.minutes + addedMins,
+            books: updatedBooks,
+          );
+        } else {
+          stats.add(
+            DailyStatItem(
+              date: today,
+              minutes: addedMins,
+              books: [
+                BookBreakdownItem(
+                  title: targetBook.title,
+                  category: targetBook.category,
+                  minutes: addedMins,
+                ),
+              ],
+            ),
+          );
+        }
+      }
+      notifyListeners();
+      await _persistState();
+    }
   }
 
   Future<bool> togglePageBookmark({
@@ -463,25 +583,29 @@ class ReadingProvider extends ChangeNotifier {
     required String chapterTitle,
     required String snippet,
   }) async {
-    final i = _bookmarks.indexWhere((b) => b.bookId == bookId && b.chapterIndex == chapterIndex);
-    if (i != -1) {
-      _markDeleted('bookmarks', _bookmarks[i].id);
-      _bookmarks.removeAt(i);
-      _changed();
-      return false;
-    }
-    _bookmarks.insert(
-      0,
-      PageBookmarkItem(
-        id: genId('m'),
-        bookId: bookId,
-        chapterIndex: chapterIndex,
-        chapterTitle: chapterTitle,
-        snippet: snippet,
-      ),
+    final existingIdx = allBookmarks.indexWhere(
+      (b) => b.bookId == bookId && b.chapterIndex == chapterIndex,
     );
-    _changed();
-    return true;
+    if (existingIdx != -1) {
+      allBookmarks.removeAt(existingIdx);
+      notifyListeners();
+      await _persistState();
+      return false;
+    } else {
+      allBookmarks.insert(
+        0,
+        PageBookmarkItem(
+          id: 'bm_${DateTime.now().millisecondsSinceEpoch}',
+          bookId: bookId,
+          chapterIndex: chapterIndex,
+          chapterTitle: chapterTitle,
+          snippet: snippet,
+        ),
+      );
+      notifyListeners();
+      await _persistState();
+      return true;
+    }
   }
 
   Future<void> saveHighlight({
@@ -492,25 +616,25 @@ class ReadingProvider extends ChangeNotifier {
     required String color,
     required String progressText,
   }) async {
-    // 같은 문구에 다시 칠하면 스타일/색만 교체
-    _highlights.removeWhere(
-        (h) => h.bookId == bookId && h.chapterIndex == chapterIndex && h.text == text);
-    _highlights.add(HighlightItem(
-      id: genId('h'),
-      bookId: bookId,
-      chapterIndex: chapterIndex,
-      text: text,
-      style: style,
-      color: color,
-      progressText: progressText,
-    ));
-    _changed();
+    allHighlights.add(
+      HighlightItem(
+        id: 'hl_${DateTime.now().millisecondsSinceEpoch}',
+        bookId: bookId,
+        chapterIndex: chapterIndex,
+        text: text,
+        style: style,
+        color: color,
+        progressText: progressText,
+      ),
+    );
+    notifyListeners();
+    await _persistState();
   }
 
   Future<void> removeHighlight(String id) async {
-    _markDeleted('highlights', id);
-    _highlights.removeWhere((e) => e.id == id);
-    _changed();
+    allHighlights.removeWhere((e) => e.id == id);
+    notifyListeners();
+    await _persistState();
   }
 
   Future<void> saveNote({
@@ -520,10 +644,10 @@ class ReadingProvider extends ChangeNotifier {
     required String content,
     required String progressText,
   }) async {
-    _notes.insert(
+    allNotes.insert(
       0,
       NoteItem(
-        id: genId('n'),
+        id: 'nt_${DateTime.now().millisecondsSinceEpoch}',
         bookId: bookId,
         chapterIndex: chapterIndex,
         quote: quote,
@@ -531,282 +655,115 @@ class ReadingProvider extends ChangeNotifier {
         progressText: progressText,
       ),
     );
-    _changed();
+    notifyListeners();
+    await _persistState();
   }
 
   Future<void> removeNote(String id) async {
-    _markDeleted('notes', id);
-    _notes.removeWhere((e) => e.id == id);
-    _changed();
+    allNotes.removeWhere((e) => e.id == id);
+    notifyListeners();
+    await _persistState();
   }
 
-  // ════════════ 단어장 ════════════
-  bool hasWord(String bookId, String word) => words
-      .any((w) => w.bookId == bookId && w.word.toLowerCase() == word.trim().toLowerCase());
-
-  /// 본의 + 문맥 해설 + 출처(책·챕터)를 통째로 저장. 이미 있으면 false
-  Future<bool> saveWord({
+  Future<void> saveWord({
     required String bookId,
     required String bookTitle,
     required int chapterIndex,
-    required DictAnalysis analysis,
+    required String word,
+    required String phonetic,
+    required String pos,
+    required String coreMeaning,
+    required String contextMeaning,
   }) async {
-    if (hasWord(bookId, analysis.word)) return false;
     words.insert(
       0,
       WordItem(
-        id: genId('w'),
+        id: 'wd_${DateTime.now().millisecondsSinceEpoch}',
         bookId: bookId,
         bookTitle: bookTitle,
         chapterIndex: chapterIndex,
-        word: analysis.word.trim(),
-        phonetic: analysis.phonetic,
-        pos: analysis.pos,
-        defs: analysis.defs,
-        nuances: analysis.nuances,
-        context: analysis.sentence,
+        word: word,
+        phonetic: phonetic,
+        pos: pos,
+        coreMeaning: coreMeaning,
+        contextMeaning: contextMeaning,
       ),
     );
-    _changed();
-    return true;
+    notifyListeners();
+    await _persistState();
   }
 
-  void removeWord(String id) {
-    _markDeleted('words', id);
+  Future<void> removeWord(String id) async {
     words.removeWhere((w) => w.id == id);
-    _changed();
+    notifyListeners();
+    await _persistState();
   }
 
-  // ════════════ 독서 계획 ════════════
   Future<void> createPlan({
     required String date,
     required String title,
     required String subtitle,
     required String timeRange,
-    required String tag,
   }) async {
-    plans.add(ReadingPlanItem(
-      id: genId('p'),
-      date: date,
-      timeRange: timeRange,
-      title: title,
-      subtitle: subtitle,
-      tag: tag,
-      color: '#E5EFE6',
-      completed: false,
-    ));
-    _changed();
-  }
-
-  void updatePlan(ReadingPlanItem plan,
-      {required String title, required String subtitle, required String timeRange}) {
-    final i = plans.indexWhere((p) => p.id == plan.id);
-    if (i == -1) return;
-    plans[i] = plan.copyWith(title: title, subtitle: subtitle, timeRange: timeRange);
-    _changed();
-  }
-
-  void removePlan(ReadingPlanItem plan) {
-    if (plan.completed && plan.appliedSeconds > 0) {
-      _applyPlanSeconds(plan, -plan.appliedSeconds);
-    }
-    _markDeleted('plans', plan.id);
-    plans.removeWhere((p) => p.id == plan.id);
-    _changed();
-  }
-
-  void _applyPlanSeconds(ReadingPlanItem plan, int seconds) {
-    BookItem? matched;
-    for (final b in books) {
-      if (plan.title.toLowerCase().contains(b.title.toLowerCase())) {
-        matched = b;
-        break;
-      }
-    }
-    _addSeconds(
-      dateKey: plan.date,
-      title: matched?.title ?? plan.title,
-      category: matched?.category ?? 'cat_all',
-      seconds: seconds,
+    plans.add(
+      ReadingPlanItem(
+        id: 'pl_${DateTime.now().millisecondsSinceEpoch}',
+        date: date,
+        timeRange: timeRange,
+        title: title,
+        subtitle: subtitle,
+        color: '#E5EFE6',
+        completed: false,
+      ),
     );
-  }
-
-  /// 打卡完成 → 计划时长实时计入统计; 取消打卡 → 回退
-  void togglePlan(ReadingPlanItem plan) {
-    final i = plans.indexWhere((p) => p.id == plan.id);
-    if (i == -1) return;
-    if (!plan.completed) {
-      final secs = plan.plannedMinutes * 60;
-      _applyPlanSeconds(plan, secs);
-      plans[i] = plan.copyWith(completed: true, appliedSeconds: secs);
-    } else {
-      _applyPlanSeconds(plan, -plan.appliedSeconds);
-      plans[i] = plan.copyWith(completed: false, appliedSeconds: 0);
-    }
-    _changed();
-  }
-
-  // ════════════ 독서 통계 (실시간) ════════════
-  static String dateKey(DateTime dt) =>
-      '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
-
-  void _addSeconds({
-    required String dateKey,
-    required String title,
-    required String category,
-    required int seconds,
-  }) {
-    var stat = stats.cast<DailyStatItem?>().firstWhere((s) => s!.date == dateKey, orElse: () => null);
-    if (stat == null) {
-      if (seconds <= 0) return;
-      stat = DailyStatItem(date: dateKey, books: []);
-      stats.add(stat);
-    }
-    var item = stat.books.cast<BookBreakdownItem?>().firstWhere((b) => b!.title == title, orElse: () => null);
-    if (item == null) {
-      if (seconds <= 0) return;
-      item = BookBreakdownItem(title: title, category: category, seconds: 0);
-      stat.books.add(item);
-    }
-    item.seconds = (item.seconds + seconds).clamp(0, 86400 * 2);
-    stat.books.removeWhere((b) => b.seconds <= 0);
-  }
-
-  /// 阅读页退出/后台时调用: 将本次阅读秒数累加到今天(系统 DateTime.now())
-  void addReadingSeconds(BookItem book, int seconds, {bool notify = true}) {
-    if (seconds <= 0) return;
-    _addSeconds(
-      dateKey: dateKey(DateTime.now()),
-      title: book.title,
-      category: book.category,
-      seconds: seconds,
-    );
-    _persist();
-    if (notify) notifyListeners();
-  }
-
-  int secondsOn(String key) {
-    for (final s in stats) {
-      if (s.date == key) return s.totalSeconds;
-    }
-    return 0;
-  }
-
-  int minutesOn(String key) => secondsOn(key) ~/ 60;
-
-  int get todayMinutes => minutesOn(dateKey(DateTime.now()));
-
-  int get weekMinutes {
-    final now = DateTime.now();
-    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
-    var total = 0;
-    for (var i = 0; i < 7; i++) {
-      total += secondsOn(dateKey(DateTime(monday.year, monday.month, monday.day + i)));
-    }
-    return total ~/ 60;
-  }
-
-  int get monthMinutes {
-    final now = DateTime.now();
-    final prefix = '${now.year}-${now.month.toString().padLeft(2, '0')}';
-    return stats.where((s) => s.date.startsWith(prefix)).fold(0, (a, s) => a + s.totalSeconds) ~/ 60;
-  }
-
-  int get totalMinutes => stats.fold(0, (a, s) => a + s.totalSeconds) ~/ 60;
-
-  /// 오늘 아직 안 읽었어도, 어제까지 이어졌다면 연속 기록 유지
-  int get streak {
-    final now = DateTime.now();
-    var d = DateTime(now.year, now.month, now.day);
-    if (minutesOn(dateKey(d)) == 0) d = DateTime(d.year, d.month, d.day - 1);
-    var n = 0;
-    while (minutesOn(dateKey(d)) > 0) {
-      n++;
-      d = DateTime(d.year, d.month, d.day - 1);
-    }
-    return n;
-  }
-
-  // ════════════ json-server 선택 동기화 ════════════
-  Future<void> syncNow() async {
-    if (syncing) return;
-    syncing = true;
     notifyListeners();
-    try {
-      await _syncList<BookItem>('books', books, (e) => e.id, (e) => e.toJson(), BookItem.fromJson,
-          (e) => books.add(e),
-          mutable: true);
-      await _syncList<WordItem>('words', words, (e) => e.id, (e) => e.toJson(), WordItem.fromJson,
-          (e) {
-        if (!hasWord(e.bookId, e.word)) words.add(e);
-      });
-      await _syncList<ReadingPlanItem>('plans', plans, (e) => e.id, (e) => e.toJson(),
-          ReadingPlanItem.fromJson, (e) => plans.add(e),
-          mutable: true);
-      await _syncList<HighlightItem>('highlights', _highlights, (e) => e.id, (e) => e.toJson(),
-          HighlightItem.fromJson, (e) => _highlights.add(e));
-      await _syncList<NoteItem>(
-          'notes', _notes, (e) => e.id, (e) => e.toJson(), NoteItem.fromJson, (e) => _notes.add(e));
-      await _syncList<PageBookmarkItem>('bookmarks', _bookmarks, (e) => e.id, (e) => e.toJson(),
-          PageBookmarkItem.fromJson, (e) => _bookmarks.add(e));
-      await _syncList<DailyStatItem>('stats', stats, (e) => e.date, (e) => e.toJson(),
-          DailyStatItem.fromJson, (e) => stats.add(e),
-          mutable: true, remoteKey: (m) => (m['date'] ?? '').toString());
-      for (final b in books) {
-        if (!categories.contains(b.category)) categories.add(b.category);
-      }
-      _deleted.clear();
-      syncStatus = 'ok';
-      lastSync = DateTime.now();
-      await _persistNow();
-    } catch (_) {
-      // 서버가 없어도(휴대폰 단독 사용) 오류를 노출하지 않는다.
-      syncStatus = 'offline';
-    } finally {
-      syncing = false;
+    await _persistState();
+  }
+
+  Future<void> togglePlan(ReadingPlanItem plan) async {
+    final idx = plans.indexWhere((p) => p.id == plan.id);
+    if (idx != -1) {
+      plans[idx] = ReadingPlanItem(
+        id: plan.id,
+        date: plan.date,
+        timeRange: plan.timeRange,
+        title: plan.title,
+        subtitle: plan.subtitle,
+        color: plan.color,
+        completed: !plan.completed,
+      );
       notifyListeners();
+      await _persistState();
     }
   }
 
-  Future<void> _syncList<T>(
-    String res,
-    List<T> local,
-    String Function(T) keyOf,
-    Map<String, dynamic> Function(T) toJ,
-    T Function(Map<String, dynamic>) fromJ,
-    void Function(T) addLocal, {
-    bool mutable = false,
-    String Function(Map<String, dynamic>)? remoteKey,
+  Future<void> removePlan(String id) async {
+    plans.removeWhere((p) => p.id == id);
+    notifyListeners();
+    await _persistState();
+  }
+
+  Future<void> updateReaderSettings({
+    double? newBrightness,
+    bool? newFollowSystem,
+    String? newFont,
+    double? newFontSize,
+    double? newLineHeight,
+    int? newTheme,
+    bool? newBattery,
+    bool? newProgress,
+    bool? newDuration,
   }) async {
-    final remote = await _api.list(res);
-    final tomb = _deleted[res] ?? <String>{};
-    final remoteByKey = <String, Map<String, dynamic>>{};
-    for (final r in remote) {
-      final k = remoteKey != null ? remoteKey(r) : r['id'].toString();
-      if (tomb.contains(k)) {
-        await _api.remove(res, r['id']);
-        continue;
-      }
-      remoteByKey[k] = r;
-    }
-    final localKeys = local.map(keyOf).toSet();
-    remoteByKey.forEach((k, r) {
-      if (!localKeys.contains(k)) addLocal(fromJ(r));
-    });
-    for (final item in List<T>.from(local)) {
-      final k = keyOf(item);
-      final r = remoteByKey[k];
-      if (r == null) {
-        if (!remoteByKey.containsKey(k)) await _api.create(res, toJ(item));
-      } else if (mutable) {
-        final a = jsonEncode(toJ(item));
-        final b = jsonEncode(toJ(fromJ(r)));
-        if (a != b) {
-          final body = Map<String, dynamic>.from(toJ(item));
-          body['id'] = r['id'];
-          await _api.update(res, r['id'], body);
-        }
-      }
-    }
+    if (newBrightness != null) brightness = newBrightness;
+    if (newFollowSystem != null) followSystemBrightness = newFollowSystem;
+    if (newFont != null) fontFamily = newFont;
+    if (newFontSize != null) fontSize = newFontSize;
+    if (newLineHeight != null) lineHeight = newLineHeight;
+    if (newTheme != null) themeIndex = newTheme;
+    if (newBattery != null) showBattery = newBattery;
+    if (newProgress != null) showProgress = newProgress;
+    if (newDuration != null) showDuration = newDuration;
+    notifyListeners();
+    await _persistState();
   }
 }

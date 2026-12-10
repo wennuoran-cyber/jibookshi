@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.meetbooks.meetbooks_v2"
+    namespace = "com.example.meetbooks_v2"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.meetbooks.meetbooks_v2"
+        applicationId = "com.example.meetbooks_v2"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
