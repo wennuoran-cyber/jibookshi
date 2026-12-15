@@ -1,7 +1,7 @@
 name: meetbooks_v2
-description: "鸡 book 失 (MeetBooks v2) - Release v4.0 Production App"
+description: "물실호BOOK (MeetBooks v2) - Release v4.1 Production App"
 publish_to: 'none'
-version: 4.0.0+4
+version: 4.1.0+5
 
 environment:
   sdk: ^3.10.0
