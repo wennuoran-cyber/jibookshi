@@ -1,7 +1,31 @@
-# AGENTS.md — MeetBooks v2 (鸡 book 失) Release v4.0
+# AGENTS.md — 물실호BOOK (MeetBooks v2) Release v4.1
 
-## 核心架构与规范
-- **四语全局切换**: 支持 `한국어 (ko)`、`简体中文 (zh)`、`English (en)`、`日本語 (ja)` 实时全局切换（`lib/l10n/app_strings.dart`）。
-- **离线优先 + 本地持久化**: 使用 `shared_preferences` 作为手机端主数据库，断网或脱离电脑端 `json-server` 依然 100% 流畅运行。
-- **真实 EPUB / PDF 解析**: `lib/services/book_importer.dart` 通过 `file_picker` + `archive` + `syncfusion_flutter_pdf` 原生解析本地 `.epub` / `.pdf` / `.txt` 英文书籍。
-- **统一小鸡视觉规范**: `UnifiedChickPainter` 与 `ChickSliderThumbShape` 保证全身姿态与滑块旋钮头部比例完全一致。
+> 앱 이름: **물실호BOOK** · 영문명 **MeetBooks** · 부제 **좋은 기회를 놓치지 마세요**
+
+## 핵심 아키텍처와 규칙
+- **4개 언어 전환**: `한국어 (ko)`, `简体中文 (zh)`, `English (en)`, `日本語 (ja)`를 실시간으로 전환합니다 (`lib/l10n/app_strings.dart`). 새 문구는 반드시 4개 언어에 모두 추가합니다.
+- **오프라인 우선 + 로컬 저장**: `shared_preferences`를 모바일의 기본 저장소로 사용하며, PC의 `json-server` 없이도 100% 동작합니다.
+- **실제 EPUB / PDF 파싱**: `lib/services/book_importer.dart`가 `file_picker` + `archive` + `syncfusion_flutter_pdf`로 로컬 `.epub` / `.pdf` / `.txt` 영문 도서를 파싱합니다.
+- **통일된 병아리 비주얼 규격**: `UnifiedChickPainter`와 `ChickSliderThumbShape`가 전신 자세와 슬라이더 손잡이의 머리 비율을 동일하게 유지합니다.
+- **브랜드 표기**: 한글 이름 `물실호BOOK`, 영문 이름 `MeetBooks`. 전환(스플래시) 페이지(`lib/main.dart`)에 부제 `좋은 기회를 놓치지 마세요`와 함께 고정 표시합니다 (언어 설정과 무관).
+- **문서·주석 언어**: 프로젝트의 모든 설명 문서와 코드 주석은 한국어로 작성합니다.
+
+## 화면 구조
+- `독서 통계` / `독서 계획` 두 개의 상단 탭만 존재합니다. 다크패턴 비교는 별도 탭이 아니라 **`독서 계획` 화면 맨 아래의 접이식 섹션**입니다 (상단 종 아이콘을 누르면 계획 탭으로 이동해 섹션을 펼치고 맨 아래로 스크롤).
+- 독서 통계 / 독서 계획 화면은 **로딩 · 오류 · 빈 상태 · 데이터 있음** 4가지 상태를 모두 처리합니다 (`lib/widgets/state_views.dart`의 `ViewStatus`, `ReadingProvider.syncStatus`).
+
+## 다크패턴 비교 모듈 (`lib/screens/dark_pattern.dart`)
+- 좌우 비교(좁은 화면·큰 글자에서는 상하 비교) 카드 2장 + 원리 해설 카드로 구성합니다.
+  - 왼쪽 빨간 테두리 **「다크패턴 예시 (미리 체크된 선택)」**: 체크박스 초기값 `true`, 옅은 회색 작은 글씨 `기기 캘린더 접근 및 독서 일정 자동 동기화 동의`.
+  - 오른쪽 초록 테두리 **「정직한 디자인」**: 체크박스 초기값 `false`, 또렷한 짙은 글씨 `기기 캘린더에 독서 일정 내보내기 (선택)`.
+- **안전·규정 준수 (반드시 지킬 것)**
+  - 프론트엔드 UI 시뮬레이션만 허용합니다. 실제 시스템 캘린더 API 연동, 캘린더 읽기/쓰기 권한 요청, 실제 데이터 수집은 **금지**합니다.
+  - `저장` 버튼은 `ScaffoldMessenger`로 `데모 결과: 기기 캘린더 동기화 = ON/OFF` 안내만 하단에 표시합니다. 체크 상태는 위젯 내부에만 있으며 저장·전송하지 않습니다.
+  - 핵심 로직에는 짧은 한국어 주석을 남깁니다.
+
+## 검증
+```bash
+flutter pub get
+flutter analyze   # 오류 0개
+flutter test      # 모든 테스트 통과
+```
