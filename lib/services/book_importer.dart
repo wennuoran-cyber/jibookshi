@@ -39,7 +39,7 @@ class BookImporterService {
     String author = 'EPUB Author';
     final List<ChapterItem> chapters = [];
 
-    // 1. 尝试解析 OPF 元数据
+    // 1. OPF 메타데이터 파싱 시도
     for (final file in archive) {
       if (file.isFile && file.name.toLowerCase().endsWith('.opf')) {
         try {
@@ -58,7 +58,7 @@ class BookImporterService {
       }
     }
 
-    // 2. 提取 XHTML / HTML 章节内容
+    // 2. XHTML / HTML 챕터 본문 추출
     final htmlFiles = archive
         .where((f) =>
             f.isFile &&
@@ -72,7 +72,7 @@ class BookImporterService {
     for (final f in htmlFiles) {
       final rawHtml = utf8.decode(f.content as List<int>, allowMalformed: true);
       final plain = _stripHtml(rawHtml);
-      if (plain.length < 60) continue; // 跳过纯封面/版权空白页
+      if (plain.length < 60) continue; // 표지·저작권 등 빈 페이지는 건너뜀
       chapters.add(
         ChapterItem(
           index: idx,
@@ -113,7 +113,7 @@ class BookImporterService {
     final int pageCount = document.pages.count;
     final List<ChapterItem> chapters = [];
 
-    // 每 5 页合并为一个流畅阅读章节
+    // 5페이지씩 묶어 하나의 읽기 챕터로 합침
     const int pagesPerChapter = 5;
     int chapterIdx = 1;
     for (int start = 0; start < pageCount; start += pagesPerChapter) {

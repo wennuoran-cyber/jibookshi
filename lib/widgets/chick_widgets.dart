@@ -32,7 +32,7 @@ class ChickMascot extends StatelessWidget {
   }
 }
 
-/// 统一头部几何规范：所有姿态共享完全一致的三瓣鸡冠、头型弧度、豆豆眼、腮红与小嘴比例
+/// 통일된 머리 기하 규격: 모든 자세가 동일한 세 갈래 볏, 머리 곡선, 콩알 눈, 볼터치, 부리 비율을 공유
 class UnifiedChickPainter extends CustomPainter {
   final ChickPose pose;
   const UnifiedChickPainter(this.pose);
@@ -54,7 +54,7 @@ class UnifiedChickPainter extends CustomPainter {
     final cx = center.dx;
     final cy = center.dy;
 
-    // 1. 统一三瓣珊瑚红小鸡冠（锚定在头顶正上方）
+    // 1. 통일된 세 갈래 코랄 레드 볏 (머리 바로 위에 고정)
     final topY = cy - radiusY;
     final combPath = Path()
       ..moveTo(cx - radiusX * 0.22, topY + radiusY * 0.06)
@@ -68,17 +68,17 @@ class UnifiedChickPainter extends CustomPainter {
     canvas.drawPath(combPath, combFill);
     canvas.drawPath(combPath, outline);
 
-    // 2. 统一圆润小鸡头部轮廓
+    // 2. 통일된 둥근 병아리 머리 윤곽
     final headRect = Rect.fromCenter(center: center, width: radiusX * 2, height: radiusY * 2);
     canvas.drawOval(headRect, yellowFill);
     canvas.drawOval(headRect, outline);
 
-    // 3. 统一腮红比例
+    // 3. 통일된 볼터치 비율
     final cheekR = radiusX * 0.17;
     canvas.drawCircle(Offset(cx - radiusX * 0.56, cy + radiusY * 0.16), cheekR, cheekFill);
     canvas.drawCircle(Offset(cx + radiusX * 0.56, cy + radiusY * 0.16), cheekR, cheekFill);
 
-    // 4. 统一双眼坐标
+    // 4. 통일된 두 눈 좌표
     final leftEye = Offset(cx - radiusX * 0.32, cy - radiusY * 0.05);
     final rightEye = Offset(cx + radiusX * 0.32, cy - radiusY * 0.05);
     if (isSleeping) {
@@ -102,7 +102,7 @@ class UnifiedChickPainter extends CustomPainter {
       canvas.drawCircle(rightEye, eyeR, eyeFill);
     }
 
-    // 5. 戴圆框眼镜（滑块旋钮 & AI词典专用）
+    // 5. 둥근 안경 (슬라이더 손잡이 · AI 사전 전용)
     if (withGlasses) {
       final glassR = radiusX * 0.29;
       canvas.drawCircle(leftEye, glassR, outline);
@@ -114,7 +114,7 @@ class UnifiedChickPainter extends CustomPainter {
       );
     }
 
-    // 6. 统一椭圆橙黄小嘴
+    // 6. 통일된 타원형 주황색 부리
     final beak = Rect.fromCenter(
       center: Offset(cx, cy + radiusY * 0.22),
       width: radiusX * 0.34,
@@ -141,7 +141,7 @@ class UnifiedChickPainter extends CustomPainter {
     final cheekFill = Paint()..color = const Color(0xFFF7A8A8).withValues(alpha: 0.65);
     final eyeFill = Paint()..color = const Color(0xFF4A3B32);
 
-    // 纯头像模式（戴眼镜旋钮 / 探头）使用统一头部模板
+    // 머리만 그리는 모드(안경 손잡이 / 빼꼼)도 통일된 머리 템플릿 사용
     if (pose == ChickPose.glassesHead || pose == ChickPose.peeking) {
       drawUnifiedHead(
         canvas,
@@ -170,7 +170,7 @@ class UnifiedChickPainter extends CustomPainter {
       return;
     }
 
-    // 全身姿态：统一头部锚点 + 圆润梨形身体
+    // 전신 자세: 통일된 머리 기준점 + 둥근 배 모양 몸통
     final bodyPath = Path()
       ..moveTo(w * 0.50, h * 0.38)
       ..cubicTo(w * 0.76, h * 0.38, w * 0.84, h * 0.64, w * 0.78, h * 0.82)
@@ -195,7 +195,7 @@ class UnifiedChickPainter extends CustomPainter {
       eyeFill: eyeFill,
     );
 
-    // 专属道具统一比例
+    // 소품(전용 아이템)도 통일된 비율 사용
     if (pose == ChickPose.reading || pose == ChickPose.sleeping) {
       final bookPaint = Paint()..color = const Color(0xFF9BB89E);
       final bookRect = RRect.fromRectAndRadius(
@@ -237,7 +237,7 @@ class UnifiedChickPainter extends CustomPainter {
   bool shouldRepaint(covariant UnifiedChickPainter oldDelegate) => oldDelegate.pose != pose;
 }
 
-/// 戴眼镜的小鸡本体作为滑块旋钮（SliderThumbShape）
+/// 안경 쓴 병아리 본체를 슬라이더 손잡이(SliderThumbShape)로 사용
 class ChickSliderThumbShape extends SliderComponentShape {
   final double thumbSize;
   const ChickSliderThumbShape({this.thumbSize = 28.0});
@@ -289,7 +289,7 @@ class ChickSliderThumbShape extends SliderComponentShape {
   }
 }
 
-/// 日历通用小鸡头轮廓格子
+/// 달력용 병아리 머리 윤곽 셀
 class ChickHeadDayCell extends StatelessWidget {
   final int day;
   final String subLabel;

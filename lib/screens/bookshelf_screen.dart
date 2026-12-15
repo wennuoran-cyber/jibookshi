@@ -440,7 +440,7 @@ class _BookshelfScreenState extends State<BookshelfScreen> {
         ),
         centerTitle: true,
         actions: [
-          // 顶部右侧 4国语言快速切换按钮 (한국어 / 中文 / EN / 日本語)
+          // 상단 오른쪽 4개 언어 빠른 전환 버튼 (한국어 / 중국어 / 영어 / 일본어)
           PopupMenuButton<AppLang>(
             color: const Color(0xFFFAF7F0),
             icon: Container(
@@ -751,7 +751,7 @@ class _BookshelfScreenState extends State<BookshelfScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        // 按书籍折叠分类展示，清晰有条理
+                        // 도서별로 접어서 분류 표시 (한눈에 보기 쉽게)
                         Flexible(
                           child: ListView(
                             shrinkWrap: true,

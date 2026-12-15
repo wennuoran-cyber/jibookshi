@@ -20,7 +20,7 @@ class MeetBooksReleaseApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '鸡 book 失 · MeetBooks',
+      title: '물실호BOOK · MeetBooks',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -73,29 +73,46 @@ class _BrandSplashGateState extends State<_BrandSplashGate> {
     if (_minDelayPassed && provider.isInitialized) {
       return const BookshelfScreen();
     }
+    // 전환(스플래시) 페이지: 한글 브랜드명 + 영문명 + 부제 (언어 설정과 무관하게 고정)
+    final noAnim = MediaQuery.disableAnimationsOf(context);
     return Scaffold(
       backgroundColor: const Color(0xFFFAF7F0),
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ChickMascot(pose: ChickPose.reading, size: 78),
-            const SizedBox(height: 14),
-            const Text(
-              '鸡 book 失 · MeetBooks',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF3E352E),
-                letterSpacing: 0.5,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: noAnim ? Duration.zero : const Duration(milliseconds: 500),
+          builder: (context, value, child) => Opacity(opacity: value, child: child),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ChickMascot(pose: ChickPose.reading, size: 78),
+              SizedBox(height: 16),
+              Text(
+                '물실호BOOK',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF3E352E),
+                  letterSpacing: 0.5,
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              provider.s.tr('app_subtitle'),
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF8C7B6E)),
-            ),
-          ],
+              SizedBox(height: 4),
+              Text(
+                'MeetBooks',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFFD88C6A),
+                  letterSpacing: 2,
+                ),
+              ),
+              SizedBox(height: 14),
+              Text(
+                '좋은 기회를 놓치지 마세요',
+                style: TextStyle(fontSize: 13, color: Color(0xFF8C7B6E)),
+              ),
+            ],
+          ),
         ),
       ),
     );

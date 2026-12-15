@@ -32,7 +32,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   String _activeColor = '#FFF2C2';
   bool _showAiCard = false;
 
-  // 真实动态数据：电量、实时滚动阅读进度、实时阅读计时（后台自动暂停）
+  // 실시간 데이터: 배터리, 스크롤 읽기 진행률, 독서 타이머 (백그라운드에서는 자동 일시정지)
   final Battery _battery = Battery();
   int _batteryLevel = 100;
   bool _isCharging = false;
@@ -80,7 +80,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         });
       }
     } catch (_) {
-      // Web 浏览器或桌面端部分环境安全降级
+      // 웹 브라우저·일부 데스크톱 환경에서는 안전하게 기본 동작으로 대체
     }
   }
 
@@ -392,7 +392,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                     ),
                   ),
                   const SizedBox(height: 14),
-                  // 1. 밝기 조절 (戴眼镜小鸡直接作为滑块旋钮，旁边不再放重复鸡头)
+                  // 1. 밝기 조절 (안경 쓴 병아리가 슬라이더 손잡이를 겸하므로 옆에 병아리 머리를 중복 배치하지 않음)
                   Row(
                     children: [
                       SizedBox(
@@ -453,7 +453,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                     ],
                   ),
                   const SizedBox(height: 10),
-                  // 3. 글자 크기 (戴眼镜的小鸡直接作为拖拽旋钮，旁边去掉多余鸡头)
+                  // 3. 글자 크기 (안경 쓴 병아리가 드래그 손잡이를 겸하므로 불필요한 병아리 머리 제거)
                   Row(
                     children: [
                       SizedBox(
@@ -832,7 +832,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                           },
                         ),
                         const SizedBox(height: 36),
-                        // 上一章 / 下一章快速切换按钮
+                        // 이전 챕터 / 다음 챕터 빠른 이동 버튼
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -871,7 +871,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                   ),
                 ),
 
-                // 页面左下角并排自动记录：真实电量 · 实时阅读进度 · 实时阅读计时
+                // 화면 왼쪽 아래에 나란히 자동 기록: 실제 배터리 · 실시간 진행률 · 독서 타이머
                 if (p.showBattery || p.showProgress || p.showDuration)
                   Positioned(
                     left: 22,
@@ -919,7 +919,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                     ),
                   ),
 
-                // 极简划词工具栏悬浮框（单语标题 + 纯图标按钮，无冗余文字）
+                // 미니멀 단어 선택 툴바 (단일 언어 제목 + 아이콘 버튼, 불필요한 글자 없음)
                 if (_selectedText.isNotEmpty)
                   Positioned(
                     left: 16,
@@ -931,7 +931,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                     ),
                   ),
 
-                // 双层释义 AI 词典卡片（单词本义 + 上下文语境解析）
+                // 2단 풀이 AI 사전 카드 (단어 본의 + 문맥 풀이)
                 if (_selectedText.isNotEmpty && _showAiCard)
                   Positioned(
                     left: 16,
@@ -964,7 +964,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         ),
         child: Row(
           children: [
-            // 1. 划线（单语标题 + 纯图标）
+            // 1. 밑줄 (단일 언어 제목 + 아이콘)
             Expanded(
               flex: 4,
               child: Column(
@@ -1024,7 +1024,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                 height: 62,
                 color: const Color(0xFFE0D6C5),
                 margin: const EdgeInsets.symmetric(horizontal: 8)),
-            // 2. AI 词典（单语标题 + 统一小鸡图标）
+            // 2. AI 사전 (단일 언어 제목 + 통일된 병아리 아이콘)
             Expanded(
               flex: 3,
               child: GestureDetector(
@@ -1050,7 +1050,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                 height: 62,
                 color: const Color(0xFFE0D6C5),
                 margin: const EdgeInsets.symmetric(horizontal: 8)),
-            // 3. 笔记（单语标题 + 统一小鸡图标）
+            // 3. 노트 (단일 언어 제목 + 통일된 병아리 아이콘)
             Expanded(
               flex: 3,
               child: GestureDetector(
@@ -1151,14 +1151,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               ],
             ),
             const SizedBox(height: 6),
-            // 1. 单词本义
+            // 1. 단어 본의
             Text(
               '• ${s.tr('ai_core_label')}: ${result.coreMeaning}',
               style: const TextStyle(
                   fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF3E352E)),
             ),
             const SizedBox(height: 4),
-            // 2. 结合上下文语境解析
+            // 2. 문맥을 반영한 풀이
             Text(
               '• ${s.tr('ai_ctx_label')}: ${result.contextMeaning}',
               maxLines: 2,

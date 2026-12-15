@@ -73,7 +73,7 @@ class AiDictionaryEngine {
     final lowerKey = cleaned.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
     final entry = _lexicon[lowerKey];
 
-    // 提取包含选中词的完整句子作为上下文依据
+    // 선택한 단어가 포함된 문장 전체를 문맥 근거로 추출
     final sentences = fullParagraph.split(RegExp(r'(?<=[.!?])\s+'));
     String matchedSentence = fullParagraph;
     for (final s in sentences) {

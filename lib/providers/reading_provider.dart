@@ -6,6 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_strings.dart';
 import '../models.dart';
 
+/// 서버(json-server) 동기화 상태 — 화면의 로딩/오류 표시에 사용
+enum SyncStatus { idle, loading, success, error }
+
 class ReadingProvider extends ChangeNotifier {
   static const String _storageKey = 'meetbooks_v2_release_state_v4';
 
@@ -13,6 +16,7 @@ class ReadingProvider extends ChangeNotifier {
   AppStrings get s => AppStrings(currentLang);
 
   bool isInitialized = false;
+  SyncStatus syncStatus = SyncStatus.idle;
   List<String> categories = ['ALL', 'FAVORITES', 'Literature', 'Sci-Fi', 'Psychology'];
   List<BookItem> books = [];
   List<WordItem> words = [];
@@ -158,7 +162,7 @@ class ReadingProvider extends ChangeNotifier {
 
     isInitialized = true;
     notifyListeners();
-    syncServer(); // 不阻塞启动
+    syncServer(); // 시작을 막지 않도록 await 하지 않음
   }
 
   Future<void> _trySyncFromLocalServer() async {
@@ -176,7 +180,7 @@ class ReadingProvider extends ChangeNotifier {
         }
       }
     } catch (_) {
-      // 手机端或离线状态自动静默忽略，零报错运行
+      // 모바일 단독 실행 또는 오프라인이면 조용히 무시 (오류 없이 동작)
     }
   }
 
@@ -522,7 +526,7 @@ class ReadingProvider extends ChangeNotifier {
     await _persistState();
   }
 
-  /// 阅读进度与真实阅读时长自动回写（退出或翻章时触发）
+  /// 읽기 진도와 실제 독서 시간을 자동 기록 (화면을 나가거나 챕터를 넘길 때 호출)
   Future<void> recordReadingSession({
     required String bookId,
     required double newProgress,
@@ -747,7 +751,7 @@ class ReadingProvider extends ChangeNotifier {
       );
       notifyListeners();
       await _persistState();
-    await _send('PATCH', '/plans/${plan.id}', plans[idx].toJson());
+      await _send('PATCH', '/plans/${plan.id}', plans[idx].toJson());
     }
   }
 
@@ -790,14 +794,14 @@ class ReadingProvider extends ChangeNotifier {
     await _persistState();
   }
 
-  /// GET：失败时抛异常，供 FutureBuilder 显示错误状态
+  /// GET: 실패하면 예외를 던져 FutureBuilder가 오류 상태를 표시하게 함
   Future<List<dynamic>> fetchList(String path) async {
     final r = await http.get(Uri.parse('$apiBase$path')).timeout(const Duration(seconds: 2));
     if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
     return jsonDecode(utf8.decode(r.bodyBytes)) as List<dynamic>;
   }
 
-  /// 写请求：连不上时静默，本地数据已先保存
+  /// 쓰기 요청: 서버에 연결되지 않으면 조용히 무시 (로컬 데이터는 이미 저장됨)
   Future<int> _send(String method, String path, [Map<String, dynamic>? body]) async {
     try {
       final req = http.Request(method, Uri.parse('$apiBase$path'))
@@ -817,8 +821,11 @@ class ReadingProvider extends ChangeNotifier {
     }
   }
 
-  /// 启动合并：计划同 id 以服务器为准；统计取分钟数较大者
+  /// 시작 시 병합: 같은 id의 계획은 서버 기준, 통계는 분(minutes)이 큰 쪽을 채택
   Future<void> syncServer() async {
+    // 동기화 시작: 화면에 로딩 상태 표시
+    syncStatus = SyncStatus.loading;
+    notifyListeners();
     try {
       final rp = (await fetchList('/plans')).map((e) => ReadingPlanItem.fromJson(e)).toList();
       final rs = (await fetchList('/stats')).map((e) => DailyStatItem.fromJson(e)).toList();
@@ -836,8 +843,13 @@ class ReadingProvider extends ChangeNotifier {
         }
       }
       stats = merged.values.toList()..sort((a, b) => a.date.compareTo(b.date));
+      syncStatus = SyncStatus.success;
       notifyListeners();
       await _persistState();
-    } catch (_) {}
+    } catch (_) {
+      // 서버에 연결하지 못함: 로컬 데이터는 그대로 두고 오류 상태만 표시
+      syncStatus = SyncStatus.error;
+      notifyListeners();
+    }
   }
 }
