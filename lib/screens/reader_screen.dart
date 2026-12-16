@@ -431,25 +431,28 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                   ),
                   const SizedBox(height: 8),
                   // 2. 서체
-                  Row(
+                                    Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
                         width: 48,
                         child: Text(s.tr('set_font'),
                             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                       ),
-                      ...['Noto Serif', 'Apple Sans', 'Classic'].map((f) {
-                        final sel = p.fontFamily == f;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(f, style: const TextStyle(fontSize: 11.5)),
-                            selected: sel,
-                            selectedColor: const Color(0xFFFFE57F),
-                            onSelected: (_) => p.updateReaderSettings(newFont: f),
-                          ),
-                        );
-                      }),
+                      Expanded(
+                        child: Wrap(
+                          spacing: 8,
+                          children: ['Noto Serif', 'Apple Sans', 'Classic'].map((f) {
+                            final sel = p.fontFamily == f;
+                            return ChoiceChip(
+                              label: Text(f, style: const TextStyle(fontSize: 11.5)),
+                              selected: sel,
+                              selectedColor: const Color(0xFFFFE57F),
+                              onSelected: (_) => p.updateReaderSettings(newFont: f),
+                            );
+                          }).toList(),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
